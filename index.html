@@ -33,6 +33,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
 <span class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></span> <button id="add-script" class="secondary">台本だけで新規作成</button>
 <p class="hint">音声素材の結合はブラウザ内で処理します。VOICEVOX生成時は入力台本が指定したENGINEへ送信されます。</p>
+<div class="row"><button id="restore-draft" class="secondary">端末の保存データを復元</button><span id="autosave-status" class="hint" role="status">この端末への自動保存を準備しています。</span></div>
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
 </section>
 <section class="panel">
@@ -70,7 +71,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <li>PCM WAV、SRT字幕、台本テキスト、処理情報、利用上の注意をZIPにまとめる</li>
 <li>結合・字幕・ZIP作成はブラウザ内で処理（VOICEVOX生成時のみ指定ENGINEへ通信）</li>
 </ul>
-<p class="warning">重要：ブラウザのメモリ上限により、非常に長い音声や多数の大容量ファイルは処理できない場合があります。Safariを閉じると作業中データが失われることがあります。完成ZIPを必ず「ファイル」に保存してください。</p>
+<p class="warning">重要：編集内容はこの端末のIndexedDBへ自動保存され、次回起動時に復元されます。ただし、SafariのWebサイトデータ削除・プライベートブラウズ・端末故障・ストレージ圧迫等では失われる場合があります。IndexedDBはバックアップではありません。完成ZIPは必ずiPhoneの「ファイル」にも保存してください。ブラウザのメモリ上限により、非常に長い音声や多数の大容量ファイルは処理できない場合があります。</p>
 <p class="hint">VOICEVOX音声生成は外部ENGINE接続時に利用できます。Kokoroは端末内で生成します。どちらもクラウド保存・端末間同期は提供しません。</p>
 </section>
 <footer>JP Narrator Studio. Audio editing, joining, subtitles and ZIP packaging run locally in this browser tab. When VOICEVOX generation is used, script text is sent only to the ENGINE URL entered by the user. No automatic publishing, account connection, or payment.</footer>
@@ -83,9 +84,65 @@ const TARGET_RATE=24000;
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function fmt(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return `${m}:${String(s).padStart(2,"0")}`;}
 function srtTime(sec){let ms=Math.max(0,Math.round(sec*1000));const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);ms%=1000;return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(ms).padStart(3,"0")}`;}
+
+const DRAFT_DB="jp-narrator-studio-local",DRAFT_STORE="drafts",DRAFT_KEY="current";
+let draftDbPromise=null,draftSaveTimer=null,draftSaveQueue=Promise.resolve();
+function setDraftStatus(message){const el=$("autosave-status");if(el)el.textContent=message;}
+function openDraftDb(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("このSafariではIndexedDBを利用できません。"));
+ if(!draftDbPromise)draftDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DRAFT_DB,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DRAFT_STORE))db.createObjectStore(DRAFT_STORE,{keyPath:"id"});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("IndexedDBを開けません。"));
+ });
+ return draftDbPromise;
+}
+function persistDraft(){
+ return openDraftDb().then(db=>new Promise((resolve,reject)=>{
+  const snapshot={id:DRAFT_KEY,schema:1,savedAt:new Date().toISOString(),title:$("title").value,
+   items:items.map(it=>({name:it.file.name,type:it.file.type||"application/octet-stream",blob:it.file,script:it.script||"",duration:it.duration||0,verified:!!it.verified,ttsProvider:it.ttsProvider||null,ttsSpeaker:it.ttsSpeaker||null,ttsSpeakerName:it.ttsSpeakerName||null,ttsStyleName:it.ttsStyleName||null,ttsLanguage:it.ttsLanguage||null}))};
+  const tx=db.transaction(DRAFT_STORE,"readwrite");tx.objectStore(DRAFT_STORE).put(snapshot);
+  tx.oncomplete=()=>resolve(snapshot.savedAt);tx.onerror=()=>reject(tx.error||new Error("保存トランザクションに失敗しました。"));tx.onabort=()=>reject(tx.error||new Error("保存が中断されました。"));
+ }));
+}
+function scheduleDraftSave(){
+ if(draftSaveTimer)clearTimeout(draftSaveTimer);
+ setDraftStatus("変更を検出。端末へ自動保存します…");
+ draftSaveTimer=setTimeout(()=>{
+  draftSaveTimer=null;
+  draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).then(savedAt=>setDraftStatus("端末に自動保存済み："+new Date(savedAt).toLocaleTimeString("ja-JP"))).catch(err=>setDraftStatus("自動保存できません："+(err&&err.name==="QuotaExceededError"?"iPhoneの空き容量が不足しています。":err.message)));
+ },450);
+}
+async function restoreDraftFromDevice(){
+ const db=await openDraftDb();
+ const record=await new Promise((resolve,reject)=>{
+  const tx=db.transaction(DRAFT_STORE,"readonly"),req=tx.objectStore(DRAFT_STORE).get(DRAFT_KEY);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error("保存データを読み取れません。"));
+ });
+ if(!record||!Array.isArray(record.items)){setDraftStatus("この端末に復元できる保存データはありません。");return false;}
+ items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);});items.splice(0);
+ $("title").value=record.title||"ナレーション作品";
+ for(const saved of record.items){
+  const blob=saved.blob instanceof Blob?saved.blob:new Blob([],{type:saved.type||"application/octet-stream"});
+  let file;try{file=new File([blob],saved.name||"restored_audio.wav",{type:saved.type||blob.type||"audio/wav"});}catch(e){file=blob;file.name=saved.name||"restored_audio.wav";}
+  items.push({file,script:saved.script||"",duration:saved.duration||0,previewUrl:null,verified:!!saved.verified,ttsProvider:saved.ttsProvider||null,ttsSpeaker:saved.ttsSpeaker||null,ttsSpeakerName:saved.ttsSpeakerName||null,ttsStyleName:saved.ttsStyleName||null,ttsLanguage:saved.ttsLanguage||null});
+ }
+ setDraftStatus("端末の保存データを復元しました："+new Date(record.savedAt||Date.now()).toLocaleString("ja-JP"));
+ return true;
+}
+$("restore-draft").onclick=async()=>{
+ const btn=$("restore-draft");if(btn.disabled)return;
+ if(items.length&&!confirm("現在の編集内容を、端末に保存されているデータで置き換えますか？"))return;
+ btn.disabled=true;
+ try{const ok=await restoreDraftFromDevice();if(ok){render();setStatus("端末に保存されていた編集内容を復元しました。");}}
+ catch(err){setDraftStatus("復元できません："+err.message);}
+ finally{btn.disabled=false;}
+};
+window.addEventListener("pagehide",()=>{if(draftSaveTimer){clearTimeout(draftSaveTimer);draftSaveTimer=null;}draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).catch(()=>{});});
+
 function render(){
  const host=$("clips");host.innerHTML="";
- if(!items.length){host.innerHTML='<p class="hint">まだ音声素材がありません。</p>';return;}
+ if(!items.length){host.innerHTML='<p class="hint">まだ音声素材がありません。</p>';scheduleDraftSave();return;}
  items.forEach((it,i)=>{
   const el=document.createElement("div");el.className="clip";
   el.innerHTML=`<div class="cliptop"><div><div class="clipname">${i+1}. ${esc(it.file.name)}</div><small>${(it.file.size/1048576).toFixed(2)} MB · ${it.duration?fmt(it.duration):"長さ未取得"}</small></div><div class="row"><button class="secondary" data-up="${i}" ${i===0?"disabled":""}>↑</button><button class="secondary" data-down="${i}" ${i===items.length-1?"disabled":""}>↓</button><button class="secondary" data-del="${i}">削除</button></div></div><label>この音声の台本</label><textarea data-script="${i}" placeholder="この音声に対応する読み上げ原稿を入力">${esc(it.script)}</textarea><label class="reviewline"><input type="checkbox" data-review="${i}" ${it.verified?"checked":""} ${it.script.trim()?"":"disabled"}><span>音声を最後まで再生し、台本と一致することを確認しました</span></label>`;
@@ -94,8 +151,9 @@ function render(){
  host.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
  host.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>move(+b.dataset.down,1));
  host.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const i=+b.dataset.del; if(items[i]?.previewUrl)URL.revokeObjectURL(items[i].previewUrl);items.splice(i,1);render();});
- host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{const it=items[+t.dataset.script];it.script=t.value;it.verified=false;const check=t.closest(".clip").querySelector("[data-review]");if(check){check.checked=false;check.disabled=!t.value.trim();}});
- host.querySelectorAll("[data-review]").forEach(c=>c.onchange=()=>{items[+c.dataset.review].verified=c.checked;});
+ host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{const it=items[+t.dataset.script];it.script=t.value;it.verified=false;const check=t.closest(".clip").querySelector("[data-review]");if(check){check.checked=false;check.disabled=!t.value.trim();}scheduleDraftSave();});
+ host.querySelectorAll("[data-review]").forEach(c=>c.onchange=()=>{items[+c.dataset.review].verified=c.checked;scheduleDraftSave();});
+ scheduleDraftSave();
 }
 function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
 $("add-script").onclick=()=>{const n=items.length+1;items.push({file:new File([],"script_clip_"+n+".wav",{type:"audio/wav"}),script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null});render();setStatus("台本用の空クリップを追加しました。台本を入力してVOICEVOXで音声を生成してください。");};
@@ -104,6 +162,7 @@ $("files").addEventListener("change",e=>{
  $("status").textContent=accepted.length?`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\n空ファイル "+rejected.length+"件は除外しました。":""}`:"選択したファイルを読み取れませんでした。iPhoneの「ファイル」でダウンロード済みか確認してください。";
 });
 $("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";};
+$("title").addEventListener("input",scheduleDraftSave);
 function setStatus(msg,pct){$("status").textContent=msg;if(pct!==undefined)$("progress").value=pct;}
 function write16(v){return [v&255,(v>>8)&255];}
 function write32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
@@ -322,7 +381,7 @@ $("build").onclick=async()=>{
  }catch(err){setStatus("処理できませんでした。\n"+(err&&err.message?err.message:String(err))+"\n\n音声を短く分割するか、対応形式のWAV/MP3で再試行してください。");}
  finally{if(ctx)try{await ctx.close();}catch(e){}btn.disabled=false;}
 };
-render();
+restoreDraftFromDevice().then(()=>render()).catch(err=>{setDraftStatus("復元できませんでした："+err.message);render();});
 })();
 </script>
 </body></html>

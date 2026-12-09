@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.0
+# JP Narrator Studio v1.3.2
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -11,6 +11,9 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
 - 台本のみのクリップ作成
+- IndexedDBによる編集内容・音声Blob・台本・確認状態・TTSメタデータの端末内自動保存（約450msデバウンス）
+- ページ再読み込み時の自動復元と、画面上の「端末の保存データを復元」操作
+- 保存トランザクション完了待ち、保存日時表示、容量不足などの保存失敗表示
 - 任意のVOICEVOX ENGINEへの接続テスト（話者確認・試し読み音声の生成）
 - 台本からVOICEVOX音声を生成してクリップへ設定
 - 全クリップの台本入力を事前検証し、1件でも空欄があれば生成を開始しない
@@ -21,8 +24,8 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
 ## iPhoneでの使い方
 
-1. Safariで配布ページを開く。
-2. 「音声ファイルを選択」または「台本だけで新規作成」を使う。
+1. Safariで配布ページを開く。前回の保存データがあれば自動で復元されます。必要に応じて「端末の保存データを復元」を押してください。
+2. 「音声ファイルを選択」または「台本だけで新規作成」を使う。編集内容はこの端末のIndexedDBへ自動保存されます。画面の保存状態表示を確認してください。
 3. 各クリップの台本を入力する。
 4. Kokoroを使う場合は「Kokoroを初期化・試し読み」を押し、初回モデル・辞書の読み込みと試し読みを待つ。VOICEVOXを使う場合はHTTPS ENGINE URLを入力して「接続・試し読みテスト」を実行する。
 5. 選んだエンジンの音声生成ボタンを押す（KokoroまたはVOICEVOX）。
@@ -62,7 +65,9 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 
 - 音声取込、編集、変換、結合、字幕生成、ZIP作成はブラウザ内で行います。
 - VOICEVOX生成を実行すると、台本テキストは入力されたENGINE URLへ送信されます。第三者ENGINEを使う場合は、送信先と利用条件を必ず確認してください。Kokoroを選んだ場合、台本テキストはブラウザ内推論に使われ、TTS APIへ送信されません（モデル・辞書等の取得通信は発生します）。
-- このアプリはクラウド保存や端末間同期を提供しません。Safariのタブを閉じると編集中データが失われる場合があります。完成ZIPは必ず「ファイル」に保存してください。
+- 編集中データはこの端末のIndexedDBへ自動保存し、次回起動時に復元します。クラウド保存・端末間同期・iCloudバックアップは提供しません。SafariのWebサイトデータ削除、プライベートブラウズ、端末故障、ストレージ圧迫やOSによるデータ消去では復元できない場合があります。完成ZIPは別途iPhoneの「ファイル」に保存してください。
+- IndexedDBへの保存はブラウザの容量制限を受けます。容量不足や保存拒否が画面に表示された場合は、不要な素材を整理し、完成ZIPを「ファイル」に保存してください。ページ終了時の追加保存はベストエフォートであり、終了直前の変更まで必ず保存される保証はありません。
+- 自動復元は同じSafariのWebサイトデータ領域が残っている場合に限ります。別端末やSafariデータ消去後の復元は、現時点ではZIPからのアプリ内インポートではなく、保存済みZIPを外部保管として利用してください。
 - 長尺・大容量素材はiPhoneのメモリ上限で処理できない場合があります。
 
 ## 未完了の受入確認
@@ -104,3 +109,13 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Test-generation status explicitly displays the voice ID used. Multi-clip generation also reports the voice ID used.
 - The Kokoro package API call remains `tts.speak(text, voiceId)` as documented upstream. The selected voice ID is stored in each generated clip and the ZIP manifest.
 - Verify on iPhone Safari by selecting `am_michael`, generating a fresh test, and confirming the status says `am_michael` before listening. Repeat with a female voice and a British male voice. A matching ID confirms which voice was requested; listening confirmation remains necessary to verify the audible result.
+
+
+## v1.3.2 Safari端末内自動保存・復元候補
+
+- Drafts are stored locally in IndexedDB under a versioned database/store; no audio or script is uploaded for autosave.
+- The current draft is saved after edits and list changes with a short debounce. The app waits for the IndexedDB write transaction to complete before displaying a saved timestamp.
+- On page load, the saved draft is restored automatically when present. A manual restore control is also available.
+- The saved record includes audio Blob/File data, clip order, scripts, review flags, TTS provider/voice metadata, duration metadata, and project title.
+- Storage quota errors are surfaced in the UI. IndexedDB is browser-local storage, not a durable backup; export the ZIP to iPhone Files as a separate backup.
+- Acceptance still required on physical iPhone Safari: edit → wait for saved indicator → close/reopen tab → verify clips/audio/scripts/review flags → manual restore → verify quota/error behavior. This GitHub candidate has not been deployed or device-tested.
