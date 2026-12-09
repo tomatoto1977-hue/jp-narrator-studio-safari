@@ -31,7 +31,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <section class="panel">
 <h2>1. 音声素材を読み込む</h2>
 <p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
-<span class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></span>
+<span class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></span> <button id="add-script" class="secondary">台本だけで新規作成</button>
 <p class="hint">音声素材の結合はブラウザ内で処理します。VOICEVOX生成時は入力台本が指定したENGINEへ送信されます。</p>
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
 </section>
@@ -56,7 +56,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <section class="panel">
 <h2>この版でできること / 制限</h2>
 <ul>
-<li>複数音声の順序変更、台本入力、音声デコードと結合</li>
+<li>台本だけの新規クリップ作成、複数音声の順序変更、音声デコードと結合</li>
 <li>PCM WAV、SRT字幕、台本テキスト、処理情報、利用上の注意をZIPにまとめる</li>
 <li>結合・字幕・ZIP作成はブラウザ内で処理（VOICEVOX生成時のみ指定ENGINEへ通信）</li>
 </ul>
@@ -88,6 +88,7 @@ function render(){
  host.querySelectorAll("[data-review]").forEach(c=>c.onchange=()=>{items[+c.dataset.review].verified=c.checked;});
 }
 function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
+$("add-script").onclick=()=>{const n=items.length+1;items.push({file:new File([],"script_clip_"+n+".wav",{type:"audio/wav"}),script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null});render();setStatus("台本用の空クリップを追加しました。台本を入力してVOICEVOXで音声を生成してください。");};
 $("files").addEventListener("change",e=>{
  const files=[...e.target.files];if(!files.length){$("status").textContent="ファイルが選択されませんでした。Safariでページを開き直して再試行してください。";return;}const rejected=files.filter(f=>!f.size);const accepted=files.filter(f=>f.size>0);accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null}));e.target.value="";render();
  $("status").textContent=accepted.length?`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\n空ファイル "+rejected.length+"件は除外しました。":""}`:"選択したファイルを読み取れませんでした。iPhoneの「ファイル」でダウンロード済みか確認してください。";
@@ -179,7 +180,7 @@ document.getElementById("voicevox-generate").onclick=async function(){
 
 $("build").onclick=async()=>{
  if(!items.length){setStatus("先に音声ファイルを選択してください。");return;}
- const unchecked=items.map((it,i)=>({it,i})).filter(x=>!x.it.script.trim()||!x.it.verified);if(unchecked.length){setStatus("書き出しを停止しました。全素材について台本入力と音声の一致確認が必要です。\n"+unchecked.map(x=>`${x.i+1}. ${x.it.file.name}：${!x.it.script.trim()?"台本未入力":"音声との一致確認が未完了"}`).join("\n"));return;}
+ const unchecked=items.map((it,i)=>({it,i})).filter(x=>!x.it.file.size||!x.it.script.trim()||!x.it.verified);if(unchecked.length){setStatus("書き出しを停止しました。全素材について台本入力と音声の一致確認が必要です。\n"+unchecked.map(x=>`${x.i+1}. ${x.it.file.name}：${!x.it.file.size?"音声未生成":(!x.it.script.trim()?"台本未入力":"音声との一致確認が未完了")}`).join("\n"));return;}
  const btn=$("build");btn.disabled=true;$("download").innerHTML="";$("progress").value=0;
  let ctx;
  try{
