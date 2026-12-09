@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f2ec">
-<title>JP Narrator Studio — iPhone Safari v1.3.0</title>
+<title>JP Narrator Studio — iPhone Safari v1.3.2</title>
 <style>
 :root{color-scheme:light;--ink:#292824;--muted:#716d66;--paper:#fbf8f3;--card:#fff;--line:#e7dfd5;--accent:#9b6e5d;--soft:#f1e7df}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
@@ -26,7 +26,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 </style>
 </head>
 <body>
-<header><h1>JP Narrator Studio</h1><p>iPhone Safari対応・ナレーション制作ツール v1.3.0</p></header>
+<header><h1>JP Narrator Studio</h1><p>iPhone Safari対応・ナレーション制作ツール v1.3.2</p></header>
 <main>
 <section class="panel">
 <h2>1. 音声素材を読み込む</h2>
@@ -174,7 +174,15 @@ function updateKokoroVoices(){
  KOKORO_VOICES[lang].forEach(([id,label])=>{const option=document.createElement("option");option.value=id;option.textContent=label+"（"+id+"）";select.appendChild(option);});
  if(KOKORO_VOICES[lang].some(v=>v[0]===previous))select.value=previous;
 }
-$("kokoro-language").addEventListener("change",updateKokoroVoices);
+function clearKokoroTestAudio(message){
+ const player=$("kokoro-test-audio");
+ player.pause();
+ if(player.dataset.url){URL.revokeObjectURL(player.dataset.url);delete player.dataset.url;}
+ player.removeAttribute("src");player.load();player.hidden=true;
+ if(message)setStatus(message);
+}
+$("kokoro-language").addEventListener("change",()=>{updateKokoroVoices();clearKokoroTestAudio("言語を変更しました。選択中の声で試し読みを再生成してください。");});
+$("kokoro-voice").addEventListener("change",()=>clearKokoroTestAudio("声を変更しました。古い試し読みは破棄しました。新しい声で再生成してください。"));
 updateKokoroVoices();
 let kokoroTts=null,kokoroLoadPromise=null;
 async function loadKokoro(){
@@ -192,12 +200,14 @@ async function loadKokoro(){
  return kokoroLoadPromise;
 }
 document.getElementById("kokoro-load").onclick=async function(){
- const b=this;b.disabled=true;
+ const b=this,language=$("kokoro-language").value,voice=$("kokoro-voice").value;
+ const languageSelect=$("kokoro-language"),voiceSelect=$("kokoro-voice");
+ b.disabled=true;languageSelect.disabled=true;voiceSelect.disabled=true;
+ clearKokoroTestAudio();
  try{
   const tts=await loadKokoro();
-  const language=document.getElementById("kokoro-language").value,voice=document.getElementById("kokoro-voice").value;
   if(language==="ja"&&!("DecompressionStream" in window))throw Error("このSafariでは日本語辞書の展開に必要な機能がありません。iOSを最新版に更新してください。");
-  setStatus("Kokoro試し読みを生成しています…");
+  setStatus("Kokoro試し読みを生成しています…\n選択中の声ID："+voice);
   const sample=language==="ja"?"こんにちは。Kokoroの音声テストです。":"Hello. This is a Kokoro voice test. Thank you for listening.";
   const result=await tts.speak(sample,voice);
   const blob=result.toBlob();
@@ -205,9 +215,9 @@ document.getElementById("kokoro-load").onclick=async function(){
   const player=document.getElementById("kokoro-test-audio");
   if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
   player.dataset.url=URL.createObjectURL(blob);player.src=player.dataset.url;player.hidden=false;
-  setStatus("Kokoroの初期化・試し読み生成に成功しました。音声を再生して確認してください。");
+  player.dataset.voiceId=voice;setStatus("試し読み生成成功。使用した声ID："+voice+"\nこの音声プレーヤーは上記の声で生成されています。再生して確認してください。");
  }catch(e){setStatus("Kokoroを初期化できませんでした。\\n"+(e&&e.message?e.message:String(e))+"\\n通信環境・Safariのメモリ・CDN接続を確認してください。");}
- finally{b.disabled=false;}
+ finally{b.disabled=false;languageSelect.disabled=false;voiceSelect.disabled=false;}
 };
 document.getElementById("kokoro-generate").onclick=async function(){
  const b=this;b.disabled=true;
@@ -301,7 +311,7 @@ $("build").onclick=async()=>{
    {name:"subtitles.srt",data:enc.encode(srt)},
    {name:"script.txt",data:enc.encode(script)},
    {name:"manifest.json",data:enc.encode(JSON.stringify(manifest,null,2))},
-   {name:"CREDIT.txt",data:enc.encode("JP Narrator Studio v1.3.0\nAudio processing and ZIP packaging are performed locally in the browser.\n"+(items.some(it=>it.ttsProvider==="VOICEVOX ENGINE")?"Generated narration: "+[...new Set(items.filter(it=>it.ttsProvider==="VOICEVOX ENGINE"&&it.ttsSpeakerName).map(it=>"VOICEVOX:"+it.ttsSpeakerName+(it.ttsStyleName?" ("+it.ttsStyleName+")":"")))].join(", ")+"\nVOICEVOX ENGINE and voice library are not bundled. Follow the applicable VOICEVOX and voice-library terms.\n":"")+(items.some(it=>it.ttsProvider==="Kokoro")?"Kokoro-82M TTS via kokoro-js-jp (Japanese G2P and built-in English G2P). Kokoro model: Apache-2.0. kokoro-js-jp: Apache-2.0; Open JTalk JS: BSD-3-Clause; Open JTalk dictionary: Modified BSD; default Mei HTS voice: CC BY 3.0. See https://github.com/nerosui/kokoro-js-jp/blob/main/THIRD_PARTY_NOTICES.md and https://huggingface.co/hexgrad/Kokoro-82M. Used voice IDs: "+[...new Set(items.filter(it=>it.ttsProvider==="Kokoro").map(it=>it.ttsSpeaker))].join(", ")+".\n":"")+(items.some(it=>!it.ttsProvider)?"Other audio files were supplied by the user.\n":""))},
+   {name:"CREDIT.txt",data:enc.encode("JP Narrator Studio v1.3.2\nAudio processing and ZIP packaging are performed locally in the browser.\n"+(items.some(it=>it.ttsProvider==="VOICEVOX ENGINE")?"Generated narration: "+[...new Set(items.filter(it=>it.ttsProvider==="VOICEVOX ENGINE"&&it.ttsSpeakerName).map(it=>"VOICEVOX:"+it.ttsSpeakerName+(it.ttsStyleName?" ("+it.ttsStyleName+")":"")))].join(", ")+"\nVOICEVOX ENGINE and voice library are not bundled. Follow the applicable VOICEVOX and voice-library terms.\n":"")+(items.some(it=>it.ttsProvider==="Kokoro")?"Kokoro-82M TTS via kokoro-js-jp (Japanese G2P and built-in English G2P). Kokoro model: Apache-2.0. kokoro-js-jp: Apache-2.0; Open JTalk JS: BSD-3-Clause; Open JTalk dictionary: Modified BSD; default Mei HTS voice: CC BY 3.0. See https://github.com/nerosui/kokoro-js-jp/blob/main/THIRD_PARTY_NOTICES.md and https://huggingface.co/hexgrad/Kokoro-82M. Used voice IDs: "+[...new Set(items.filter(it=>it.ttsProvider==="Kokoro").map(it=>it.ttsSpeaker))].join(", ")+".\n":"")+(items.some(it=>!it.ttsProvider)?"Other audio files were supplied by the user.\n":""))},
    {name:"review_report.txt",data:enc.encode("台本・音声の確認レポート\n\nこのレポートは、各音声を再生し、利用者が台本との一致を手動確認したことを記録します。自動音声認識による照合ではありません。\n\n"+items.map((it,i)=>`${i+1}. ${it.file.name}\n台本一致確認：${it.verified?"確認済み":"未確認"}\n台本：${it.script}`).join("\n\n"))},
    {name:"README.txt",data:enc.encode("JP Narrator Studio — export package\n\ncombined.wav: concatenated PCM WAV, 16-bit mono, 24kHz\nsubtitles.srt: one subtitle segment per imported audio file\nscript.txt: supplied scripts in the selected order\nmanifest.json: processing details\nCREDIT.txt: attribution and scope\n\nPlease play the WAV and check subtitle timing before publication. Save this ZIP in the iPhone Files app.\n")}
   ];
