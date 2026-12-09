@@ -82,3 +82,16 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 ## 安全方針
 
 自動投稿、外部アカウント連携、認証情報の保存、課金は行いません。公開・デプロイやmainへの統合は別途承認が必要です。
+
+
+## Kokoro multilingual TTS (v1.3.1 candidate)
+
+- Kokoro browser TTS supports Japanese, American English, and British English through `kokoro-js-jp@0.2.0`.
+- Select the narration language first; the voice selector then shows only voices for that language.
+- Japanese voices: `jf_alpha`, `jf_gongitsune`, `jf_nezumi`, `jf_tebukuro`, `jm_kumo`.
+- American English voices: `af_heart`, `af_bella`, `af_nova`, `af_sarah`, `am_adam`, `am_michael`, `am_echo`.
+- British English voices: `bf_emma`, `bf_isabella`, `bf_alice`, `bm_george`, `bm_fable`, `bm_daniel`.
+- The test sentence follows the selected language. The selected language and voice ID are recorded in each generated clip's metadata and the export manifest.
+- English-only use does not require the Japanese Open JTalk dictionary; Japanese dictionary loading remains lazy until a Japanese voice is used.
+- Voice IDs and supported language prefixes follow the upstream package documentation: https://github.com/nerosui/kokoro-js-jp .
+- This change preserves the existing VOICEVOX ENGINE path. Actual iPhone Safari synthesis for English, long text, and multi-clip export must be verified before release.
