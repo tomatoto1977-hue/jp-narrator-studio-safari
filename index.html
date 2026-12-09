@@ -41,6 +41,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <label for="voicevox-url">VOICEVOX ENGINE URL（HTTPS）</label><input id="voicevox-url" type="text" inputmode="url" placeholder="https://your-voicevox-engine.example">
 <label for="voicevox-speaker">話者スタイルID</label><input id="voicevox-speaker" type="text" value="2" inputmode="numeric">
 <div class="row"><button id="voicevox-test" class="secondary">接続・試し読みテスト</button><button id="voicevox-generate">入力台本から音声を生成</button></div><audio id="voicevox-test-audio" controls hidden style="width:100%;margin-top:10px"></audio>
+<p class="hint">ENGINEを用意できない場合のiPhone用代替：App Storeの「ボイドラメーカー」はVOICEVOX:四国めたんに対応し、音声WAV/M4Aの書き出しを無料で利用できます。別アプリでセリフごとに音声を書き出し、この画面の「音声ファイルを選択」から取り込んでください。API自動連携ではなく手動受け渡しです。<a href="https://apps.apple.com/jp/app/%E3%83%9C%E3%82%A4%E3%83%89%E3%83%A9%E3%83%A1%E3%83%BC%E3%82%AB%E3%83%BC/id6475010543" target="_blank" rel="noopener">App Storeで開く</a></p>
 <p class="hint">各素材の台本欄に文章を入力してから生成してください。生成後は音声を必ず再生し、内容を確認してください。HTTPS接続先とCORS許可設定が必要です。</p>
 </section>
 <section class="panel">
