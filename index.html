@@ -229,7 +229,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
   if(language==="ja"&&!("DecompressionStream" in window))throw Error("このSafariでは日本語辞書の展開に必要な機能がありません。iOSを最新版に更新してください。");
   const tts=await loadKokoro(),targets=items.map((it,i)=>({it,i}));
   for(let n=0;n<targets.length;n++){
-   setStatus("Kokoro音声生成中："+(n+1)+"/"+targets.length+"："+targets[n].it.file.name);
+   setStatus("Kokoro音声生成中："+(n+1)+"/"+targets.length+"："+targets[n].it.file.name+"\n使用する声ID："+voice);
    const audio=await tts.speak(targets[n].it.script.trim(),voice);
    const blob=audio.toBlob();
    if(!blob||!blob.size)throw Error("空の音声データ："+targets[n].it.file.name);
@@ -244,7 +244,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
    it.ttsProvider="Kokoro";it.ttsSpeaker=voice;it.ttsSpeakerName="Kokoro-82M";it.ttsStyleName=voice;it.ttsLanguage=language;
   });
   render();
-  setStatus("Kokoro音声生成完了（"+targets.length+"件）。各音声を再生し、台本との一致を確認してください。");
+  setStatus("Kokoro音声生成完了（"+targets.length+"件）。使用した声ID："+voice+"。各音声を再生し、台本との一致を確認してください。");
  }catch(e){setStatus("Kokoro音声生成を完了できませんでした。\\n"+(e&&e.message?e.message:String(e))+"\\n途中までの音声は既存素材へ反映していません。");}
  finally{b.disabled=false;}
 };
@@ -304,7 +304,7 @@ $("build").onclick=async()=>{
   const wav=makeWav(merged,TARGET_RATE),srt=subtitles.join("\n\n")+"\n";
   const script=items.map((it,i)=>`【${i+1}】${it.file.name}\n${it.script}`).join("\n\n");
   const title=$("title").value.trim()||"ナレーション作品";
-  const manifest={app:"JP Narrator Studio",version:"1.3.0",created_at:new Date().toISOString(),title,tts:{used:items.some(it=>it.ttsProvider),providers:[...new Set(items.map(it=>it.ttsProvider).filter(Boolean))],speakers:[...new Map(items.filter(it=>it.ttsSpeaker).map(it=>[it.ttsSpeaker,{style_id:it.ttsSpeaker,speaker_name:it.ttsSpeakerName,style_name:it.ttsStyleName,language:it.ttsLanguage||null}])).values()],kokoro_voices:[...new Set(items.filter(it=>it.ttsProvider==="Kokoro").map(it=>it.ttsSpeaker))]},script_audio_review:{method:"manual_listening",all_clips_confirmed:true,confirmed_by_user_in_browser:true,automatic_speech_recognition:false},output:{audio:"combined.wav",format:"PCM WAV 16-bit mono 24000Hz",duration_seconds:cursor,subtitle:"subtitles.srt"},source_files:items.map((it,i)=>({order:i+1,name:it.file.name,size_bytes:it.file.size,duration_seconds:decoded[i].duration,decoded_sample_rate:decoded[i].sourceRate,script_characters:it.script.length,script_audio_match_confirmed:it.verified})),notes:["処理はブラウザ内で実行。音声ファイルはサーバーへ送信していません。","このZIPのCRC32はZIP構造の整合性確認用で、SHA-256署名ではありません。","VOICEVOX ENGINEは外部接続時のみ利用。エンジン本体はこのサイトに同梱しません。"]};
+  const manifest={app:"JP Narrator Studio",version:"1.3.2",created_at:new Date().toISOString(),title,tts:{used:items.some(it=>it.ttsProvider),providers:[...new Set(items.map(it=>it.ttsProvider).filter(Boolean))],speakers:[...new Map(items.filter(it=>it.ttsSpeaker).map(it=>[it.ttsSpeaker,{style_id:it.ttsSpeaker,speaker_name:it.ttsSpeakerName,style_name:it.ttsStyleName,language:it.ttsLanguage||null}])).values()],kokoro_voices:[...new Set(items.filter(it=>it.ttsProvider==="Kokoro").map(it=>it.ttsSpeaker))]},script_audio_review:{method:"manual_listening",all_clips_confirmed:true,confirmed_by_user_in_browser:true,automatic_speech_recognition:false},output:{audio:"combined.wav",format:"PCM WAV 16-bit mono 24000Hz",duration_seconds:cursor,subtitle:"subtitles.srt"},source_files:items.map((it,i)=>({order:i+1,name:it.file.name,size_bytes:it.file.size,duration_seconds:decoded[i].duration,decoded_sample_rate:decoded[i].sourceRate,script_characters:it.script.length,script_audio_match_confirmed:it.verified})),notes:["処理はブラウザ内で実行。音声ファイルはサーバーへ送信していません。","このZIPのCRC32はZIP構造の整合性確認用で、SHA-256署名ではありません。","VOICEVOX ENGINEは外部接続時のみ利用。エンジン本体はこのサイトに同梱しません。"]};
   setStatus("ZIPパッケージを作成しています…",80);
   const files=[
    {name:"combined.wav",data:new Uint8Array(await wav.arrayBuffer())},
