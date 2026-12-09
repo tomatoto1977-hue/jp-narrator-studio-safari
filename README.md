@@ -95,3 +95,12 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - English-only use does not require the Japanese Open JTalk dictionary; Japanese dictionary loading remains lazy until a Japanese voice is used.
 - Voice IDs and supported language prefixes follow the upstream package documentation: https://github.com/nerosui/kokoro-js-jp .
 - This change preserves the existing VOICEVOX ENGINE path. Actual iPhone Safari synthesis for English, long text, and multi-clip export must be verified before release.
+
+
+## v1.3.2 Kokoro voice-selection safety fix
+
+- Changing the narration language or Kokoro voice immediately clears and pauses the previous test-audio player, preventing stale audio from being mistaken for the newly selected voice.
+- The selected language and voice ID are captured before model initialization; language and voice selectors are locked during test synthesis.
+- Test-generation status explicitly displays the voice ID used. Multi-clip generation also reports the voice ID used.
+- The Kokoro package API call remains `tts.speak(text, voiceId)` as documented upstream. The selected voice ID is stored in each generated clip and the ZIP manifest.
+- Verify on iPhone Safari by selecting `am_michael`, generating a fresh test, and confirming the status says `am_michael` before listening. Repeat with a female voice and a British male voice. A matching ID confirms which voice was requested; listening confirmation remains necessary to verify the audible result.
