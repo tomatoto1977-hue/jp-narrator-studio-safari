@@ -1,8 +1,13 @@
-# JP Narrator Studio
+# JP Narrator Studio v1.3.0
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
 ## 現在の機能
+
+- Kokoro-82M + kokoro-js-jpによる日本語TTS（ブラウザ内推論、外部ENGINE不要）
+- Kokoro日本語音声5種（jf_alpha / jf_gongitsune / jf_nezumi / jf_tebukuro / jm_kumo）の選択
+- Kokoroのモデル・辞書は初回使用時に遅延取得し、同じページ内では初期化済みエンジンを再利用
+- VOICEVOX ENGINEとKokoroの両方式を併設（生成ごとに明示的に選択）
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
 - 台本のみのクリップ作成
@@ -25,6 +30,16 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 7. 全クリップの確認チェックを入れ、「音声を結合してZIPを作成」する。
 8. ZIPをiPhoneの「ファイル」に保存する。
 
+## Kokoro 日本語TTSについて
+
+- Kokoroはブラウザ内で音声合成します。台本テキストはTTS推論のため外部へ送信しません。初回はプログラムをjsDelivrから、Kokoro-82MモデルをHugging Face Hubから、日本語G2P辞書・Worker/WASM/HTS voiceをjsDelivrから取得します。
+- CDNエントリはバージョン固定：`kokoro-js-jp@0.2.0`。`@latest`は使用しません。
+- 日本語voice IDは `jf_alpha`、`jf_gongitsune`、`jf_nezumi`、`jf_tebukuro`、`jm_kumo`。モデルの日本語音声とOpen JTalk G2Pを使います。
+- 初回のモデル取得は数十MB以上、日本語辞書は圧縮約24MB・展開後約107MBです。iPhoneの空きメモリ・通信速度により初期化や長文生成が失敗する可能性があります。Wi-Fi接続、Safariの他タブを閉じ、まず短い台本で試してください。
+- Kokoroの日本語音声合成はSafari対応のWebAssembly / `DecompressionStream`を必要とします。最新版iOS/Safariを推奨します。iPhone実機の長尺性能は未受入です。
+- モデル：Kokoro-82M（Apache-2.0）。実装：kokoro-js-jp 0.2.0（Apache-2.0）。Open JTalk JS（BSD-3-Clause）、辞書（Modified BSD）、同梱Mei HTS voice（CC BY 3.0）などの第三者通知は [kokoro-js-jp THIRD_PARTY_NOTICES](https://github.com/nerosui/kokoro-js-jp/blob/main/THIRD_PARTY_NOTICES.md) を参照してください。Kokoroモデル情報は [Hugging Face](https://huggingface.co/hexgrad/Kokoro-82M) を参照。
+- KokoroはVOICEVOX:四国めたんではありません。VOICEVOX話者のクレジットをKokoro音声に誤って付けないでください。ZIPのCREDIT.txtにKokoro利用情報とvoice IDを記録します。
+
 ## VOICEVOX ENGINEについて
 
 このWebアプリはVOICEVOX ENGINE本体をホスト・同梱しません。音声生成を使うには、利用者が管理するHTTPS対応ENGINEと、当該WebページのOriginを許可したCORS設定が必要です。iPhone Safariから `127.0.0.1:50021` を指定しても、iPhone上でENGINEが動いていない限り接続できません。
@@ -46,15 +61,23 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 ## プライバシーと保存
 
 - 音声取込、編集、変換、結合、字幕生成、ZIP作成はブラウザ内で行います。
-- VOICEVOX生成を実行すると、台本テキストは入力されたENGINE URLへ送信されます。第三者ENGINEを使う場合は、送信先と利用条件を必ず確認してください。
+- VOICEVOX生成を実行すると、台本テキストは入力されたENGINE URLへ送信されます。第三者ENGINEを使う場合は、送信先と利用条件を必ず確認してください。Kokoroを選んだ場合、台本テキストはブラウザ内推論に使われ、TTS APIへ送信されません（モデル・辞書等の取得通信は発生します）。
 - このアプリはクラウド保存や端末間同期を提供しません。Safariのタブを閉じると編集中データが失われる場合があります。完成ZIPは必ず「ファイル」に保存してください。
 - 長尺・大容量素材はiPhoneのメモリ上限で処理できない場合があります。
 
 ## 未完了の受入確認
 
+- Kokoroの実機iPhone Safariでの初回モデル取得・初回日本語辞書展開・短文/長文生成・複数クリップ生成・メモリ安定性は未確認。
+
 - 無料で継続利用できる、利用者管理のHTTPS VOICEVOX ENGINE実行環境は同梱・提供していません。
 - 実VOICEVOX接続、iPhone Safariでの全工程E2E、長尺上限、ZIPのiPhone Files保存後の展開確認は、対象環境で実施する必要があります。
 - コードの構文検査は実施済みですが、実機受入済み・全機能完成とは扱いません。
+
+## Kokoro実装の出典
+
+- https://github.com/nerosui/kokoro-js-jp （README、CDN導入例、音声ID、必要アセット、既知制限、ライセンス）
+- https://github.com/nerosui/kokoro-js-jp/blob/main/THIRD_PARTY_NOTICES.md （第三者ライセンス・通知）
+- https://huggingface.co/hexgrad/Kokoro-82M （モデルカード・Apache-2.0）
 
 ## 安全方針
 
