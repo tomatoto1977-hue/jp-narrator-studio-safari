@@ -36,13 +36,21 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
 </section>
 <section class="panel">
-<h2>2. 書き出し設定</h2>
+<h2>2. 台本から音声を生成（VOICEVOX接続）</h2>
+<p class="hint">利用者が用意したHTTPS対応VOICEVOX ENGINEへ接続します。四国めたん ノーマルの既定スタイルIDは2です。</p>
+<label for="voicevox-url">VOICEVOX ENGINE URL（HTTPS）</label><input id="voicevox-url" type="text" inputmode="url" placeholder="https://your-voicevox-engine.example">
+<label for="voicevox-speaker">話者スタイルID</label><input id="voicevox-speaker" type="text" value="2" inputmode="numeric">
+<div class="row"><button id="voicevox-test" class="secondary">接続テスト</button><button id="voicevox-generate">入力台本から音声を生成</button></div>
+<p class="hint">各素材の台本欄に文章を入力してから生成してください。生成後は音声を必ず再生し、内容を確認してください。HTTPS接続先とCORS許可設定が必要です。</p>
+</section>
+<section class="panel">
+<h2>3. 書き出し設定</h2>
 <label for="title">作品タイトル</label><input id="title" type="text" value="ナレーション作品" maxlength="120">
 <p class="hint">結合音声は互換性を優先して PCM WAV・モノラル・24kHz に統一します。字幕は各素材の台本を順番に並べたSRTです。</p>
 <div class="row"><button id="build">音声を結合してZIPを作成</button><button id="clear" class="secondary">一覧をクリア</button></div>
 </section>
 <section class="panel">
-<h2>3. 処理状況</h2><progress id="progress" max="100" value="0"></progress><p id="status">音声ファイルを追加してください。</p>
+<h2>4. 処理状況</h2><progress id="progress" max="100" value="0"></progress><p id="status">音声ファイルを追加してください。</p>
 <div id="download"></div>
 </section>
 <section class="panel">
@@ -119,6 +127,52 @@ async function decodeItem(it,ctx){
  else{const len=Math.max(1,Math.round(mono.length*TARGET_RATE/audio.sampleRate));out=new Float32Array(len);const ratio=audio.sampleRate/TARGET_RATE;for(let i=0;i<len;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx,a=mono[Math.min(idx,mono.length-1)],b=mono[Math.min(idx+1,mono.length-1)];out[i]=a+(b-a)*frac;}}
  return {samples:out,duration:audio.duration,sourceRate:audio.sampleRate};
 }
+
+async function vvFetch(path,opts){
+ const base=document.getElementById("voicevox-url").value.trim().replace(/\/$/,"");
+ if(!base)throw Error("VOICEVOX ENGINE URLを入力してください。");
+ if(!base.startsWith("https://"))throw Error("HTTPSの接続先を指定してください。");
+ const r=await fetch(base+path,opts||{});
+ if(!r.ok)throw Error("VOICEVOX API HTTP "+r.status);
+ return r;
+}
+document.getElementById("voicevox-test").onclick=async function(){
+ const b=this;b.disabled=true;
+ try{
+  setStatus("VOICEVOX ENGINEへ接続しています…");
+  const data=await (await vvFetch("/speakers")).json();
+  const id=document.getElementById("voicevox-speaker").value.trim();
+  const ok=data.some(function(sp){return (sp.styles||[]).some(function(st){return String(st.id)===id;});});
+  if(!ok)throw Error("指定したスタイルIDが /speakers にありません。");
+  setStatus("接続成功。話者スタイルID "+id+" を確認しました。");
+ }catch(e){setStatus("接続できませんでした。\n"+e.message+"\nURL・CORS許可・ENGINE起動状態を確認してください。");}
+ finally{b.disabled=false;}
+};
+document.getElementById("voicevox-generate").onclick=async function(){
+ const b=this;b.disabled=true;
+ try{
+  const id=document.getElementById("voicevox-speaker").value.trim();
+  if(!/^\d+$/.test(id))throw Error("話者スタイルIDは数字で入力してください。");
+  const targets=items.map(function(it,i){return {it:it,i:i};}).filter(function(x){return x.it.script.trim();});
+  if(!targets.length)throw Error("音声化する台本がありません。");
+  for(let n=0;n<targets.length;n++){
+   const it=targets[n].it;
+   setStatus("VOICEVOX生成中："+(n+1)+"/"+targets.length+"："+it.file.name);
+   const q=await vvFetch("/audio_query?text="+encodeURIComponent(it.script.trim())+"&speaker="+encodeURIComponent(id),{method:"POST"});
+   const query=await q.json();
+   const a=await vvFetch("/synthesis?speaker="+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(query)});
+   const blob=await a.blob();
+   if(!blob.size)throw Error("空の音声データ："+it.file.name);
+   if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
+   it.file=new File([blob],it.file.name.replace(/\.[^.]+$/,"")+"_voicevox.wav",{type:"audio/wav"});
+   it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;
+  }
+  render();
+  setStatus("音声生成完了。各音声を再生し、台本との一致を確認してください。");
+ }catch(e){setStatus("音声生成を完了できませんでした。\n"+e.message+"\nCORS、HTTPS、VOICEVOX ENGINEの状態を確認してください。");}
+ finally{b.disabled=false;}
+};
+
 $("build").onclick=async()=>{
  if(!items.length){setStatus("先に音声ファイルを選択してください。");return;}
  const unchecked=items.map((it,i)=>({it,i})).filter(x=>!x.it.script.trim()||!x.it.verified);if(unchecked.length){setStatus("書き出しを停止しました。全素材について台本入力と音声の一致確認が必要です。\n"+unchecked.map(x=>`${x.i+1}. ${x.it.file.name}：${!x.it.script.trim()?"台本未入力":"音声との一致確認が未完了"}`).join("\n"));return;}
