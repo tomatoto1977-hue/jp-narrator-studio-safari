@@ -76,7 +76,8 @@ function render(){
  host.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
  host.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>move(+b.dataset.down,1));
  host.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const i=+b.dataset.del; if(items[i]?.previewUrl)URL.revokeObjectURL(items[i].previewUrl);items.splice(i,1);render();});
- host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{const it=items[+t.dataset.script];it.script=t.value;it.verified=false;const check=t.closest(".clip").querySelector("[data-review]");if(check){check.checked=false;check.disabled=!t.value.trim();}});\n host.querySelectorAll("[data-review]").forEach(c=>c.onchange=()=>{items[+c.dataset.review].verified=c.checked;});
+ host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{const it=items[+t.dataset.script];it.script=t.value;it.verified=false;const check=t.closest(".clip").querySelector("[data-review]");if(check){check.checked=false;check.disabled=!t.value.trim();}});
+ host.querySelectorAll("[data-review]").forEach(c=>c.onchange=()=>{items[+c.dataset.review].verified=c.checked;});
 }
 function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
 $("files").addEventListener("change",e=>{
@@ -119,7 +120,8 @@ async function decodeItem(it,ctx){
  return {samples:out,duration:audio.duration,sourceRate:audio.sampleRate};
 }
 $("build").onclick=async()=>{
- if(!items.length){setStatus("先に音声ファイルを選択してください。");return;}\n const unchecked=items.map((it,i)=>({it,i})).filter(x=>!x.it.script.trim()||!x.it.verified);if(unchecked.length){setStatus("書き出しを停止しました。全素材について台本入力と音声の一致確認が必要です。\n"+unchecked.map(x=>`${x.i+1}. ${x.it.file.name}：${!x.it.script.trim()?"台本未入力":"音声との一致確認が未完了"}`).join("\n"));return;}
+ if(!items.length){setStatus("先に音声ファイルを選択してください。");return;}
+ const unchecked=items.map((it,i)=>({it,i})).filter(x=>!x.it.script.trim()||!x.it.verified);if(unchecked.length){setStatus("書き出しを停止しました。全素材について台本入力と音声の一致確認が必要です。\n"+unchecked.map(x=>`${x.i+1}. ${x.it.file.name}：${!x.it.script.trim()?"台本未入力":"音声との一致確認が未完了"}`).join("\n"));return;}
  const btn=$("build");btn.disabled=true;$("download").innerHTML="";$("progress").value=0;
  let ctx;
  try{
@@ -143,7 +145,8 @@ $("build").onclick=async()=>{
    {name:"script.txt",data:enc.encode(script)},
    {name:"manifest.json",data:enc.encode(JSON.stringify(manifest,null,2))},
    {name:"CREDIT.txt",data:enc.encode("JP Narrator Studio Offline v1.0\nAudio files supplied by the user.\nThis tool performs local audio decoding, concatenation and subtitle packaging.\nNo TTS voice model is bundled in this package.\n")},
-   {name:"review_report.txt",data:enc.encode("台本・音声の確認レポート\n\nこのレポートは、各音声を再生し、利用者が台本との一致を手動確認したことを記録します。自動音声認識による照合ではありません。\n\n"+items.map((it,i)=>`${i+1}. ${it.file.name}\n台本一致確認：${it.verified?"確認済み":"未確認"}\n台本：${it.script}`).join("\n\n"))},\n   {name:"README.txt",data:enc.encode("JP Narrator Studio — export package\n\ncombined.wav: concatenated PCM WAV, 16-bit mono, 24kHz\nsubtitles.srt: one subtitle segment per imported audio file\nscript.txt: supplied scripts in the selected order\nmanifest.json: processing details\nCREDIT.txt: attribution and scope\n\nPlease play the WAV and check subtitle timing before publication. Save this ZIP in the iPhone Files app.\n")}
+   {name:"review_report.txt",data:enc.encode("台本・音声の確認レポート\n\nこのレポートは、各音声を再生し、利用者が台本との一致を手動確認したことを記録します。自動音声認識による照合ではありません。\n\n"+items.map((it,i)=>`${i+1}. ${it.file.name}\n台本一致確認：${it.verified?"確認済み":"未確認"}\n台本：${it.script}`).join("\n\n"))},
+   {name:"README.txt",data:enc.encode("JP Narrator Studio — export package\n\ncombined.wav: concatenated PCM WAV, 16-bit mono, 24kHz\nsubtitles.srt: one subtitle segment per imported audio file\nscript.txt: supplied scripts in the selected order\nmanifest.json: processing details\nCREDIT.txt: attribution and scope\n\nPlease play the WAV and check subtitle timing before publication. Save this ZIP in the iPhone Files app.\n")}
   ];
   const zip=zipStore(files),url=URL.createObjectURL(zip),a=document.createElement("a");a.href=url;a.download=`${title.replace(/[\\/:*?"<>|]/g,"_")}_narration_pack.zip`;a.textContent="ZIPをダウンロード";a.className="filelabel";a.style.textDecoration="none";
   const wrap=document.createElement("p");wrap.appendChild(a);const previewTitle=document.createElement("p");previewTitle.textContent="結合後の音声（保存前に全編を再生確認してください）";const finalPlayer=document.createElement("audio");finalPlayer.controls=true;finalPlayer.preload="metadata";finalPlayer.src=URL.createObjectURL(wav);finalPlayer.style.width="100%";$("download").append(wrap,previewTitle,finalPlayer);
