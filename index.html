@@ -210,7 +210,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
   }
   targets.forEach(target=>{
    const it=target.it,blob=target.generatedBlob;
-   const baseName=it.file.name.replace(/(?:_kokoro)?\\.[^.]+$/,"");
+   const baseName=it.file.name.replace(/(?:_kokoro)?\.[^.]+$/,"");
    if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
    it.file=new File([blob],baseName+"_kokoro.wav",{type:"audio/wav"});
    it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;
@@ -248,7 +248,7 @@ document.getElementById("voicevox-generate").onclick=async function(){
   // すべての生成が成功してから一括反映し、途中失敗で既存音声を壊さない。
   targets.forEach(function(target){
    const it=target.it,blob=target.generatedBlob;
-   const baseName=it.file.name.replace(/(?:_voicevox)?\\.[^.]+$/,"");
+   const baseName=it.file.name.replace(/(?:_voicevox)?\.[^.]+$/,"");
    if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
    it.file=new File([blob],baseName+"_voicevox.wav",{type:"audio/wav"});
    it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;it.ttsProvider="VOICEVOX ENGINE";it.ttsSpeaker=id;it.ttsSpeakerName=selectedSpeaker.name||"VOICEVOX";it.ttsStyleName=selectedStyle.name||"";
