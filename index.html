@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f2ec">
+<title>JP Narrator Studio — iPhone Safari Offline v1.1</title>
+<style>
+:root{color-scheme:light;--ink:#292824;--muted:#716d66;--paper:#fbf8f3;--card:#fff;--line:#e7dfd5;--accent:#9b6e5d;--soft:#f1e7df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+header{padding:24px 18px 16px;background:#f2e9e1;border-bottom:1px solid var(--line)}header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:780px;margin:auto;padding:16px 14px 48px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px #46331a08}
+h2{font-size:17px;margin:0 0 10px}.hint{font-size:13px;color:var(--muted);margin:5px 0 12px}
+button,.filelabel{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:650;font-size:15px;display:inline-block}
+button.secondary{background:var(--soft);color:var(--ink)}button:disabled{opacity:.45}
+input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.filepick{position:relative;display:inline-block}textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{padding:8px 11px;font-size:13px}
+.clip{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+.cliptop{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.clipname{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.clip small{color:var(--muted)}.clip textarea{min-height:64px;margin-top:8px}
+#status{white-space:pre-wrap;background:#f7f2ec;border-radius:10px;padding:12px;font-size:13px;min-height:44px}
+progress{width:100%;height:12px;accent-color:var(--accent)}
+.warning{font-size:13px;color:#80523e}.good{color:#32684d}
+footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
+@media(min-width:640px){main{padding-top:24px}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<header><h1>JP Narrator Studio</h1><p>iPhone Safari対応・オフライン音声素材編集ツール v1.1</p></header>
+<main>
+<section class="panel">
+<h2>1. 音声素材を読み込む</h2>
+<p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
+<span class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></span>
+<p class="hint">素材はこのページ内で処理します。サーバーへのアップロードは行いません。</p>
+<div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
+</section>
+<section class="panel">
+<h2>2. 書き出し設定</h2>
+<label for="title">作品タイトル</label><input id="title" type="text" value="ナレーション作品" maxlength="120">
+<p class="hint">結合音声は互換性を優先して PCM WAV・モノラル・24kHz に統一します。字幕は各素材の台本を順番に並べたSRTです。</p>
+<div class="row"><button id="build">音声を結合してZIPを作成</button><button id="clear" class="secondary">一覧をクリア</button></div>
+</section>
+<section class="panel">
+<h2>3. 処理状況</h2><progress id="progress" max="100" value="0"></progress><p id="status">音声ファイルを追加してください。</p>
+<div id="download"></div>
+</section>
+<section class="panel">
+<h2>この版でできること / 制限</h2>
+<ul>
+<li>複数音声の順序変更、台本入力、音声デコードと結合</li>
+<li>PCM WAV、SRT字幕、台本テキスト、処理情報、利用上の注意をZIPにまとめる</li>
+<li>通信やClaude Code / Cloud Shell / サーバーを使わず、ブラウザ内で処理</li>
+</ul>
+<p class="warning">重要：ブラウザのメモリ上限により、非常に長い音声や多数の大容量ファイルは処理できない場合があります。Safariを閉じると作業中データが失われることがあります。完成ZIPを必ず「ファイル」に保存してください。</p>
+<p class="hint">この版は音声素材の取り込み・編集用です。VOICEVOXの自動音声生成、ジョブのクラウド保存、端末をまたぐ同期はまだ含みません。</p>
+</section>
+<footer>JP Narrator Studio / Offline utility. Audio is processed locally in this browser tab. No automatic publishing, network upload, account connection, or payment.</footer>
+</main>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id), items=[];
+const TARGET_RATE=24000;
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return `${m}:${String(s).padStart(2,"0")}`;}
+function srtTime(sec){let ms=Math.max(0,Math.round(sec*1000));const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);ms%=1000;return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(ms).padStart(3,"0")}`;}
+function render(){
+ const host=$("clips");host.innerHTML="";
+ if(!items.length){host.innerHTML='<p class="hint">まだ音声素材がありません。</p>';return;}
+ items.forEach((it,i)=>{
+  const el=document.createElement("div");el.className="clip";
+  el.innerHTML=`<div class="cliptop"><div><div class="clipname">${i+1}. ${esc(it.file.name)}</div><small>${(it.file.size/1048576).toFixed(2)} MB · ${it.duration?fmt(it.duration):"長さ未取得"}</small></div><div class="row"><button class="secondary" data-up="${i}" ${i===0?"disabled":""}>↑</button><button class="secondary" data-down="${i}" ${i===items.length-1?"disabled":""}>↓</button><button class="secondary" data-del="${i}">削除</button></div></div><label>この音声の台本</label><textarea data-script="${i}" placeholder="この音声に対応する読み上げ原稿を入力">${esc(it.script)}</textarea>`;
+  const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.src=it.previewUrl||(it.previewUrl=URL.createObjectURL(it.file));player.style.width="100%";player.style.marginTop="8px";el.appendChild(player);host.appendChild(el);
+ });
+ host.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
+ host.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>move(+b.dataset.down,1));
+ host.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const i=+b.dataset.del; if(items[i]?.previewUrl)URL.revokeObjectURL(items[i].previewUrl);items.splice(i,1);render();});
+ host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{items[+t.dataset.script].script=t.value;});
+}
+function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
+$("files").addEventListener("change",e=>{
+ const files=[...e.target.files];if(!files.length){$("status").textContent="ファイルが選択されませんでした。Safariでページを開き直して再試行してください。";return;}const rejected=files.filter(f=>!f.size);const accepted=files.filter(f=>f.size>0);accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null}));e.target.value="";render();
+ $("status").textContent=accepted.length?`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\n空ファイル "+rejected.length+"件は除外しました。":""}`:"選択したファイルを読み取れませんでした。iPhoneの「ファイル」でダウンロード済みか確認してください。";
+});
+$("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";};
+function setStatus(msg,pct){$("status").textContent=msg;if(pct!==undefined)$("progress").value=pct;}
+function write16(v){return [v&255,(v>>8)&255];}
+function write32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+function makeWav(samples,rate){
+ const dataBytes=samples.length*2,buf=new ArrayBuffer(44+dataBytes),v=new DataView(buf);
+ const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ str(0,"RIFF");v.setUint32(4,36+dataBytes,true);str(8,"WAVE");str(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,dataBytes,true);
+ for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,samples[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true);}
+ return new Blob([buf],{type:"audio/wav"});
+}
+function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^-1)>>>0;}
+const enc=new TextEncoder();
+function u16(n){return [n&255,(n>>>8)&255];}function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];}
+function zipStore(entries){
+ const local=[],central=[];let offset=0;
+ for(const ent of entries){
+  const name=enc.encode(ent.name),data=ent.data instanceof Uint8Array?ent.data:new Uint8Array(ent.data),crc=crc32(data);
+  const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);
+  local.push(lh,data);
+  const ch=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);
+  central.push(ch);offset+=lh.length+data.length;
+ }
+ const centralSize=central.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(entries.length),...u16(entries.length),...u32(centralSize),...u32(offset),...u16(0)]);
+ return new Blob([...local,...central,end],{type:"application/zip"});
+}
+async function decodeItem(it,ctx){
+ const ab=await it.file.arrayBuffer();const audio=await ctx.decodeAudioData(ab.slice(0));
+ const mono=new Float32Array(audio.length);
+ for(let ch=0;ch<audio.numberOfChannels;ch++){const src=audio.getChannelData(ch);for(let i=0;i<src.length;i++)mono[i]+=src[i]/audio.numberOfChannels;}
+ let out;
+ if(audio.sampleRate===TARGET_RATE)out=mono;
+ else{const len=Math.max(1,Math.round(mono.length*TARGET_RATE/audio.sampleRate));out=new Float32Array(len);const ratio=audio.sampleRate/TARGET_RATE;for(let i=0;i<len;i++){const pos=i*ratio,idx=Math.floor(pos),frac=pos-idx,a=mono[Math.min(idx,mono.length-1)],b=mono[Math.min(idx+1,mono.length-1)];out[i]=a+(b-a)*frac;}}
+ return {samples:out,duration:audio.duration,sourceRate:audio.sampleRate};
+}
+$("build").onclick=async()=>{
+ if(!items.length){setStatus("先に音声ファイルを選択してください。");return;}
+ const btn=$("build");btn.disabled=true;$("download").innerHTML="";$("progress").value=0;
+ let ctx;
+ try{
+  setStatus("音声を読み込んでいます…",2);
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("このブラウザはWeb Audio APIに対応していません。");
+  ctx=new AC();
+  const decoded=[];
+  for(let i=0;i<items.length;i++){setStatus(`${i+1}/${items.length}件目をデコード中：${items[i].file.name}`,5+Math.round(i/items.length*35));const d=await decodeItem(items[i],ctx);items[i].duration=d.duration;decoded.push(d);}
+  const total=decoded.reduce((a,d)=>a+d.samples.length,0);if(total>0x7ffff000)throw new Error("WAVのサイズ上限を超えます。素材を分割してください。");
+  setStatus("音声を順番に結合しています…",45);
+  const merged=new Float32Array(total);let pos=0,cursor=0;const subtitles=[];
+  decoded.forEach((d,i)=>{merged.set(d.samples,pos);const start=cursor;cursor+=d.duration;const text=items[i].script.trim()||`（${items[i].file.name}）`;subtitles.push(`${i+1}\n${srtTime(start)} --> ${srtTime(cursor)}\n${text.replace(/\r?\n/g,"\n")}`);pos+=d.samples.length;});
+  const wav=makeWav(merged,TARGET_RATE),srt=subtitles.join("\n\n")+"\n";
+  const script=items.map((it,i)=>`【${i+1}】${it.file.name}\n${it.script}`).join("\n\n");
+  const title=$("title").value.trim()||"ナレーション作品";
+  const manifest={app:"JP Narrator Studio Offline",version:"1.0",created_at:new Date().toISOString(),title,output:{audio:"combined.wav",format:"PCM WAV 16-bit mono 24000Hz",duration_seconds:cursor,subtitle:"subtitles.srt"},source_files:items.map((it,i)=>({order:i+1,name:it.file.name,size_bytes:it.file.size,duration_seconds:decoded[i].duration,decoded_sample_rate:decoded[i].sourceRate,script_characters:it.script.length})),notes:["処理はブラウザ内で実行。音声ファイルはサーバーへ送信していません。","このZIPのCRC32はZIP構造の整合性確認用で、SHA-256署名ではありません。","音声合成エンジンによる新規TTS生成は含みません。"]};
+  setStatus("ZIPパッケージを作成しています…",80);
+  const files=[
+   {name:"combined.wav",data:new Uint8Array(await wav.arrayBuffer())},
+   {name:"subtitles.srt",data:enc.encode(srt)},
+   {name:"script.txt",data:enc.encode(script)},
+   {name:"manifest.json",data:enc.encode(JSON.stringify(manifest,null,2))},
+   {name:"CREDIT.txt",data:enc.encode("JP Narrator Studio Offline v1.0\nAudio files supplied by the user.\nThis tool performs local audio decoding, concatenation and subtitle packaging.\nNo TTS voice model is bundled in this package.\n")},
+   {name:"README.txt",data:enc.encode("JP Narrator Studio — export package\n\ncombined.wav: concatenated PCM WAV, 16-bit mono, 24kHz\nsubtitles.srt: one subtitle segment per imported audio file\nscript.txt: supplied scripts in the selected order\nmanifest.json: processing details\nCREDIT.txt: attribution and scope\n\nPlease play the WAV and check subtitle timing before publication. Save this ZIP in the iPhone Files app.\n")}
+  ];
+  const zip=zipStore(files),url=URL.createObjectURL(zip),a=document.createElement("a");a.href=url;a.download=`${title.replace(/[\\/:*?"<>|]/g,"_")}_narration_pack.zip`;a.textContent="ZIPをダウンロード";a.className="filelabel";a.style.textDecoration="none";
+  const wrap=document.createElement("p");wrap.appendChild(a);$("download").appendChild(wrap);
+  const size=(zip.size/1048576).toFixed(2);
+  setStatus(`完了しました。\n音声：${fmt(cursor)} / ${TARGET_RATE}Hz mono PCM WAV\nZIP：${size} MB\nファイル数：${files.length}\n\n「ZIPをダウンロード」を押し、共有メニューから「ファイルに保存」を選んでください。`,100);
+ }catch(err){setStatus("処理できませんでした。\n"+(err&&err.message?err.message:String(err))+"\n\n音声を短く分割するか、対応形式のWAV/MP3で再試行してください。");}
+ finally{if(ctx)try{await ctx.close();}catch(e){}btn.disabled=false;}
+};
+render();
+})();
+</script>
+</body></html>
