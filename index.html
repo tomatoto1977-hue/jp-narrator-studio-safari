@@ -157,9 +157,10 @@ document.getElementById("voicevox-generate").onclick=async function(){
  try{
   const id=document.getElementById("voicevox-speaker").value.trim();
   if(!/^\d+$/.test(id))throw Error("話者スタイルIDは数字で入力してください。");
-  const targets=items.map(function(it,i){return {it:it,i:i};}).filter(function(x){return x.it.script.trim();});
-  if(!targets.length)throw Error("音声化する台本がありません。");
-  const missing=targets.filter(function(x){return !x.it.script.trim();});if(missing.length)throw Error("台本が空のクリップがあります。");
+  if(!items.length)throw Error("先にクリップを追加してください。");
+  const missing=items.map(function(it,i){return {it:it,i:i};}).filter(function(x){return !x.it.script.trim();});
+  if(missing.length)throw Error("台本が空のクリップがあります。すべてのクリップに台本を入力してください。\\n"+missing.map(function(x){return (x.i+1)+". "+x.it.file.name;}).join("\\n"));
+  const targets=items.map(function(it,i){return {it:it,i:i};});
   const speakerList=await (await vvFetch("/speakers")).json();
   const selectedSpeaker=speakerList.find(function(sp){return (sp.styles||[]).some(function(st){return String(st.id)===id;});});
   if(!selectedSpeaker)throw Error("指定したスタイルIDが /speakers にありません。");
@@ -172,10 +173,16 @@ document.getElementById("voicevox-generate").onclick=async function(){
    const a=await vvFetch("/synthesis?speaker="+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(query)});
    const blob=await a.blob();
    if(!blob.size)throw Error("空の音声データ："+it.file.name);
-   if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
-   it.file=new File([blob],it.file.name.replace(/\.[^.]+$/,"")+"_voicevox.wav",{type:"audio/wav"});
-   it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;it.ttsProvider="VOICEVOX ENGINE";it.ttsSpeaker=id;it.ttsSpeakerName=selectedSpeaker.name||"VOICEVOX";it.ttsStyleName=selectedStyle.name||"";
+   targets[n].generatedBlob=blob;
   }
+  // すべての生成が成功してから一括反映し、途中失敗で既存音声を壊さない。
+  targets.forEach(function(target){
+   const it=target.it,blob=target.generatedBlob;
+   const baseName=it.file.name.replace(/(?:_voicevox)?\\.[^.]+$/,"");
+   if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
+   it.file=new File([blob],baseName+"_voicevox.wav",{type:"audio/wav"});
+   it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;it.ttsProvider="VOICEVOX ENGINE";it.ttsSpeaker=id;it.ttsSpeakerName=selectedSpeaker.name||"VOICEVOX";it.ttsStyleName=selectedStyle.name||"";
+  });
   render();
   setStatus("音声生成完了（"+targets.length+"件）。各音声を再生し、台本との一致を確認してください。");
  }catch(e){setStatus("音声生成を完了できませんでした。\n"+e.message+"\nCORS、HTTPS、VOICEVOX ENGINEの状態を確認してください。");}
