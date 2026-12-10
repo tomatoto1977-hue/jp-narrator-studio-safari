@@ -326,7 +326,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
  try{
   if(!items.length)throw Error("先にクリップを追加してください。");
   const missing=items.map((it,i)=>({it,i})).filter(x=>!x.it.script.trim());
-  if(missing.length)throw Error("すべてのクリップに台本を入力してください。\\n"+missing.map(x=>(x.i+1)+". "+x.it.file.name).join("\\n"));
+  if(missing.length)throw Error("すべてのクリップに台本を入力してください。\n"+missing.map(x=>(x.i+1)+". "+x.it.file.name).join("\n"));
   const language=document.getElementById("kokoro-language").value,voice=document.getElementById("kokoro-voice").value;
   if(language==="ja"&&!("DecompressionStream" in window))throw Error("このSafariでは日本語辞書の展開に必要な機能がありません。iOSを最新版に更新してください。");
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -341,7 +341,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
   }
   targets.forEach(target=>{
    const it=target.it,blob=target.generatedBlob;
-   const baseName=it.file.name.replace(/(?:_kokoro)?\\.[^.]+$/,"");
+   const baseName=it.file.name.replace(/(?:_kokoro)?\.[^.]+$/,"");
    if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
    it.file=new File([blob],baseName+"_kokoro.wav",{type:"audio/wav"});
    it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;
@@ -349,7 +349,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
   });
   render();
   setStatus("Kokoro音声生成完了（"+targets.length+"件）。長文は320文字以内の単位で分割して結合しました。使用した声ID："+voice+"。各クリップを再生し、台本との一致を確認してください。");
- }catch(e){setStatus("Kokoro音声生成を完了できませんでした。\\n"+(e&&e.message?e.message:String(e))+"\\n途中までの音声は既存素材へ反映していません。");}
+ }catch(e){setStatus("Kokoro音声生成を完了できませんでした。\n"+(e&&e.message?e.message:String(e))+"\n途中までの音声は既存素材へ反映していません。");}
  finally{if(ctx)try{await ctx.close();}catch(e){}b.disabled=false;}
 };
 
