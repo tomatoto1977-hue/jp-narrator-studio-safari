@@ -243,13 +243,16 @@ function clearKokoroTestAudio(message){
 $("kokoro-language").addEventListener("change",()=>{updateKokoroVoices();clearKokoroTestAudio("言語を変更しました。選択中の声で試し読みを再生成してください。");});
 $("kokoro-voice").addEventListener("change",()=>clearKokoroTestAudio("声を変更しました。古い試し読みは破棄しました。新しい声で再生成してください。"));
 updateKokoroVoices();
-let kokoroTts=null,kokoroLoadPromise=null,splitNarrationText=null;
+let kokoroTts=null,kokoroLoadPromise=null,splitNarrationText=null,encodeAudioBufferToPcm16=null,buildPcmWavBlob=null;
 async function loadKokoro(){
  if(kokoroTts)return kokoroTts;
  if(!kokoroLoadPromise){
   kokoroLoadPromise=(async()=>{
    const chunkModule=await import("./kokoro-text-chunks.mjs");
+   const pcmModule=await import("./kokoro-pcm.mjs");
    splitNarrationText=chunkModule.splitNarrationText;
+   encodeAudioBufferToPcm16=pcmModule.encodeAudioBufferToPcm16;
+   buildPcmWavBlob=pcmModule.buildPcmWavBlob;
    if(!window.WebAssembly)throw Error("このSafariではKokoroに必要なWebAssemblyが利用できません。iOSを最新版に更新してください。");
    setStatus("Kokoroライブラリを読み込んでいます…");
    const mod=await import("https://cdn.jsdelivr.net/npm/kokoro-js-jp@0.2.0/dist/kokoro-jp.web.js");
@@ -261,43 +264,26 @@ async function loadKokoro(){
  return kokoroLoadPromise;
 }
 async function synthesizeKokoroClip(tts,text,voice,ctx){
- if(typeof splitNarrationText!=="function")throw Error("長文分割モジュールを読み込めませんでした。");
+ if(typeof splitNarrationText!=="function"||typeof encodeAudioBufferToPcm16!=="function"||typeof buildPcmWavBlob!=="function")throw Error("長文音声モジュールを読み込めませんでした。");
  const chunks=splitNarrationText(text,{maxChars:320});
  if(!chunks.length)throw Error("台本が空です。");
+ const maxWavBytes=48*1024*1024;
+ const maxSamples=Math.floor((maxWavBytes-44)/2);
  const parts=[];let total=0;
- const maxSamples=Math.floor((48*1024*1024)/2);
  for(let i=0;i<chunks.length;i++){
   setStatus("長文音声を分割生成中："+(i+1)+"/"+chunks.length+" セグメント");
   const generated=await tts.speak(chunks[i],voice);
   const blob=generated&&typeof generated.toBlob==="function"?generated.toBlob():null;
   if(!blob||!blob.size)throw Error("空の音声データ（セグメント "+(i+1)+"）。");
   const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
-  const mono=new Float32Array(decoded.length);
-  for(let ch=0;ch<decoded.numberOfChannels;ch++){
-   const source=decoded.getChannelData(ch);
-   for(let n=0;n<source.length;n++)mono[n]+=source[n]/decoded.numberOfChannels;
-  }
-  let samples=mono;
-  if(decoded.sampleRate!==TARGET_RATE){
-   const length=Math.max(1,Math.round(mono.length*TARGET_RATE/decoded.sampleRate));
-   samples=new Float32Array(length);
-   const ratio=decoded.sampleRate/TARGET_RATE;
-   for(let n=0;n<length;n++){
-    const pos=n*ratio,idx=Math.floor(pos),frac=pos-idx;
-    const a=mono[Math.min(idx,mono.length-1)],b=mono[Math.min(idx+1,mono.length-1)];
-    samples[n]=a+(b-a)*frac;
-   }
-  }
-  total+=samples.length;parts.push(samples);
-  if(i<chunks.length-1){
-   const pause=new Float32Array(Math.round(TARGET_RATE*0.12));
-   total+=pause.length;parts.push(pause);
-  }
+  const pauseSamples=i<chunks.length-1?Math.round(TARGET_RATE*0.12):0;
+  const remaining=maxSamples-total-pauseSamples;
+  const pcm=encodeAudioBufferToPcm16(decoded,TARGET_RATE,remaining);
+  parts.push(pcm);total+=pcm.length;
+  if(pauseSamples){parts.push(new Int16Array(pauseSamples));total+=pauseSamples;}
   if(total>maxSamples)throw Error("このクリップの生成音声がiPhone向け安全上限（約48MB WAV）を超えました。台本を複数クリップに分けてください。");
  }
- const merged=new Float32Array(total);let offset=0;
- for(const part of parts){merged.set(part,offset);offset+=part.length;}
- return makeWav(merged,TARGET_RATE);
+ return buildPcmWavBlob(parts,TARGET_RATE,maxWavBytes);
 }
 
 document.getElementById("kokoro-load").onclick=async function(){
