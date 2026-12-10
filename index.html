@@ -248,7 +248,7 @@ async function loadKokoro(){
  if(kokoroTts)return kokoroTts;
  if(!kokoroLoadPromise){
   kokoroLoadPromise=(async()=>{
-   const chunkModule=await import("./kokoro-text-chunks.js");
+   const chunkModule=await import("./kokoro-text-chunks.mjs");
    splitNarrationText=chunkModule.splitNarrationText;
    if(!window.WebAssembly)throw Error("このSafariではKokoroに必要なWebAssemblyが利用できません。iOSを最新版に更新してください。");
    setStatus("Kokoroライブラリを読み込んでいます…");
@@ -289,6 +289,10 @@ async function synthesizeKokoroClip(tts,text,voice,ctx){
    }
   }
   total+=samples.length;
+  if(i<chunks.length-1){
+   const pause=new Float32Array(Math.round(TARGET_RATE*0.12));
+   total+=pause.length;parts.push(pause);
+  }
   if(total>maxSamples)throw Error("このクリップの生成音声がiPhone向け安全上限（約48MB WAV）を超えました。台本を複数クリップに分けてください。");
   parts.push(samples);
  }
@@ -325,10 +329,11 @@ document.getElementById("kokoro-generate").onclick=async function(){
   if(missing.length)throw Error("すべてのクリップに台本を入力してください。\\n"+missing.map(x=>(x.i+1)+". "+x.it.file.name).join("\\n"));
   const language=document.getElementById("kokoro-language").value,voice=document.getElementById("kokoro-voice").value;
   if(language==="ja"&&!("DecompressionStream" in window))throw Error("このSafariでは日本語辞書の展開に必要な機能がありません。iOSを最新版に更新してください。");
-  const tts=await loadKokoro(),targets=items.map((it,i)=>({it,i}));
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)throw Error("このSafariは音声デコードに対応していません。");
   ctx=new AC();
+  if(ctx.state==="suspended")await ctx.resume();
+  const tts=await loadKokoro(),targets=items.map((it,i)=>({it,i}));
   for(let n=0;n<targets.length;n++){
    const it=targets[n].it;
    setStatus("Kokoro長文音声生成中："+(n+1)+"/"+targets.length+"："+it.file.name);
