@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.2
+# JP Narrator Studio v1.3.3
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -7,6 +7,7 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 - Kokoro-82M + kokoro-js-jpによる日本語TTS（ブラウザ内推論、外部ENGINE不要）
 - Kokoro日本語音声5種（jf_alpha / jf_gongitsune / jf_nezumi / jf_tebukuro / jm_kumo）の選択
 - Kokoroのモデル・辞書は初回使用時に遅延取得し、同じページ内では初期化済みエンジンを再利用
+- 長文台本は最大320文字単位に分割し、文末・句読点を優先して逐次合成後にPCM WAVへ結合（クリップごとに約48MBの出力上限）
 - VOICEVOX ENGINEとKokoroの両方式を併設（生成ごとに明示的に選択）
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
