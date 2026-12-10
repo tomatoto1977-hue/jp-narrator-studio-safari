@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitNarrationText } from "../kokoro-text-chunks.js";
+import { splitNarrationText } from "../kokoro-text-chunks.mjs";
 
 test("keeps short text in one chunk", () => {
   assert.deepEqual(splitNarrationText("こんにちは。"), ["こんにちは。"]);
