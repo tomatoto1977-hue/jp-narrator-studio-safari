@@ -288,13 +288,12 @@ async function synthesizeKokoroClip(tts,text,voice,ctx){
     samples[n]=a+(b-a)*frac;
    }
   }
-  total+=samples.length;
+  total+=samples.length;parts.push(samples);
   if(i<chunks.length-1){
    const pause=new Float32Array(Math.round(TARGET_RATE*0.12));
    total+=pause.length;parts.push(pause);
   }
   if(total>maxSamples)throw Error("このクリップの生成音声がiPhone向け安全上限（約48MB WAV）を超えました。台本を複数クリップに分けてください。");
-  parts.push(samples);
  }
  const merged=new Float32Array(total);let offset=0;
  for(const part of parts){merged.set(part,offset);offset+=part.length;}
