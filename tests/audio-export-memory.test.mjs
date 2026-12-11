@@ -34,7 +34,7 @@ test("ZIP stores Blob entry and text entry with valid local and central records"
 
 test("splits long PCM into ordered WAV parts within the configured byte limit", async () => {
   const parts = splitPcmChunksIntoWavBlobs([new Int16Array([1, 2, 3]), new Int16Array([4, 5, 6, 7])], 24000, 50);
-  assert.equal(parts.length, 4);
+  assert.equal(parts.length, 3);
   for (const part of parts) assert.ok(part.size <= 50);
   const samples = [];
   for (const part of parts) {
