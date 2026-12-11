@@ -15,7 +15,7 @@ test("cue timing is contiguous and ends at clip boundary",()=>{
  assert.equal(cues.at(-1).end,17);
 });
 test("preserves a title on its own cue instead of merging it with body text",()=>{
- const source="小さな図書館と、雨上がりの約束\\n\\n町の中心から少し離れた場所に、古い小さな図書館がありました。";
+ const source="小さな図書館と、雨上がりの約束\n\n町の中心から少し離れた場所に、古い小さな図書館がありました。";
  const cues=buildTimedSubtitles(source,12);
  assert.equal(cues[0].text,"小さな図書館と、雨上がりの約束");
  assert.equal(cues.map(c=>c.text).join(""),"小さな図書館と、雨上がりの約束町の中心から少し離れた場所に、古い小さな図書館がありました。");
@@ -34,17 +34,17 @@ test("splits overlong indivisible text without breaking Unicode code points",()=
  assert.equal(cues.map(c=>c.text).join(""),source);
 });
 test("normalizes blank paragraph lines and never emits empty cues",()=>{
- const source="タイトル\\n\\n本文です。\\n\\n次の段落です。";
+ const source="タイトル\n\n本文です。\n\n次の段落です。";
  const cues=buildTimedSubtitles(source,8);
  assert.ok(cues.every(c=>c.text.trim().length>0));
  assert.equal(cues.map(c=>c.text).join(""),"タイトル本文です。次の段落です。");
  const srt=toSrt(cues);
- assert.doesNotMatch(srt,/\\n\\d+\\n[^\\n]+ --> [^\\n]+\\n\\n/);
+ assert.doesNotMatch(srt,/\n\\d+\n[^\n]+ --> [^\n]+\n\n/);
 });
 test("SRT uses sequential cue numbers and millisecond timestamps",()=>{
  const srt=toSrt(buildTimedSubtitles("こんにちは。さようなら。",4,0,{maxChars:8}));
- assert.match(srt,/^1\\n00:00:00,000 -->/);
- assert.match(srt,/\\n\\n2\\n/);
+ assert.match(srt,/^1\n00:00:00,000 -->/);
+ assert.match(srt,/\n\n2\n/);
 });
 test("rejects invalid durations and cue limits",()=>{
  assert.throws(()=>buildTimedSubtitles("text",0),RangeError);
