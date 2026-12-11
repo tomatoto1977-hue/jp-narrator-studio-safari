@@ -32,3 +32,18 @@ test("release and export manifest are consistently versioned", () => {
   assert.match(html, /JP Narrator Studio v1\.3\.15/);
   assert.match(html, /version:"1\.3\.15"/);
 });
+
+test("startup restore gates autosave until restore finishes", () => {
+  assert.match(html, /draftReady=false/);
+  assert.match(html, /function scheduleDraftSave\(\)\{\s*if\(!draftReady\)/);
+  assert.match(html, /restoreDraftFromDevice\(\)\.then\(restored=>\{draftReady=true;/);
+});
+
+test("empty clip lists cannot overwrite a recoverable draft during render or pagehide", () => {
+  assert.match(html, /if\(!items\.length\)\{setDraftStatus\("クリップが空のため、既存の保存データを保持しています。"\);return;\}/);
+  assert.match(html, /if\(!draftReady\|\|!items\.length\|\|items\.some\(it=>it\.needsAudio\)\)return;/);
+});
+
+test("explicit clear remains the only empty-draft save path", () => {
+  assert.match(html, /\$\("clear"\)\.onclick=[\s\S]*?draftSaveQueue=draftSaveQueue\.then\(\(\)=>persistDraft\(\)\)/);
+});

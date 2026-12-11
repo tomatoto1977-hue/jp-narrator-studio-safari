@@ -86,7 +86,7 @@ function fmt(sec){const m=Math.floor(sec/60),s=Math.floor(sec%60);return `${m}:$
 function srtTime(sec){let ms=Math.max(0,Math.round(sec*1000));const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);ms%=1000;return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(ms).padStart(3,"0")}`;}
 
 const DRAFT_DB="jp-narrator-studio-local",DRAFT_STORE="drafts",DRAFT_KEY="current";
-let draftDbPromise=null,draftSaveTimer=null,draftSaveQueue=Promise.resolve();
+let draftDbPromise=null,draftSaveTimer=null,draftSaveQueue=Promise.resolve(),draftReady=false;
 function setDraftStatus(message){const el=$("autosave-status");if(el)el.textContent=message;}
 function openDraftDb(){
  if(!("indexedDB" in window))return Promise.reject(new Error("このSafariではIndexedDBを利用できません。"));
@@ -141,6 +141,8 @@ async function persistDraft(){
  }));
 }
 function scheduleDraftSave(){
+ if(!draftReady){setDraftStatus("保存データの復元確認中です。確認が終わるまで自動保存を待機します。");return;}
+ if(!items.length){setDraftStatus("クリップが空のため、既存の保存データを保持しています。");return;}
  if(items.some(it=>it.needsAudio)){setDraftStatus("音声の再選択待ちです。元の保存データは上書きせず保持しています。");return;}
  if(draftSaveTimer)clearTimeout(draftSaveTimer);
  setDraftStatus("変更を検出。端末へ自動保存します…");
@@ -181,11 +183,11 @@ $("restore-draft").onclick=async()=>{
  const btn=$("restore-draft");if(btn.disabled)return;
  if(items.length&&!confirm("現在の編集内容を、端末に保存されているデータで置き換えますか？"))return;
  btn.disabled=true;
- try{const ok=await restoreDraftFromDevice();if(ok){render();setStatus("端末に保存されていた編集内容を復元しました。");}}
+ try{const ok=await restoreDraftFromDevice();if(ok){draftReady=true;render();setStatus("端末に保存されていた編集内容を復元しました。");}}
  catch(err){setDraftStatus("復元できません："+err.message);}
  finally{btn.disabled=false;}
 };
-window.addEventListener("pagehide",()=>{if(draftSaveTimer){clearTimeout(draftSaveTimer);draftSaveTimer=null;}draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).catch(()=>{});});
+window.addEventListener("pagehide",()=>{if(draftSaveTimer){clearTimeout(draftSaveTimer);draftSaveTimer=null;}if(!draftReady||!items.length||items.some(it=>it.needsAudio))return;draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).catch(()=>{});});
 
 function render(){
  const host=$("clips");host.innerHTML="";
@@ -217,7 +219,7 @@ $("files").addEventListener("change",e=>{
  const files=[...e.target.files];if(!files.length){$("status").textContent="ファイルが選択されませんでした。Safariでページを開き直して再試行してください。";return;}const rejected=files.filter(f=>!f.size);const accepted=files.filter(f=>f.size>0);accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null}));e.target.value="";render();
  $("status").textContent=accepted.length?`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\n空ファイル "+rejected.length+"件は除外しました。":""}`:"選択したファイルを読み取れませんでした。iPhoneの「ファイル」でダウンロード済みか確認してください。";
 });
-$("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";};
+$("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).then(savedAt=>setDraftStatus("一覧をクリアし、空の状態を端末へ保存しました："+new Date(savedAt).toLocaleTimeString("ja-JP"))).catch(err=>setDraftStatus("一覧クリア後の保存に失敗しました："+err.message));};
 $("title").addEventListener("input",scheduleDraftSave);
 function setStatus(msg,pct){$("status").textContent=msg;if(pct!==undefined)$("progress").value=pct;}
 function write16(v){return [v&255,(v>>8)&255];}
@@ -497,7 +499,7 @@ $("build").onclick=async()=>{
  }catch(err){setStatus("処理できませんでした。\n"+(err&&err.message?err.message:String(err))+"\n\n音声を短く分割するか、対応形式のWAV/MP3で再試行してください。");}
  finally{if(ctx)try{await ctx.close();}catch(e){}btn.disabled=false;}
 };
-restoreDraftFromDevice().then(restored=>{if(!restored)return;render();if(restored){const total=items.reduce((n,it)=>n+(it.file?.size||0),0);const needsAudio=items.filter(it=>it.needsAudio).length;const needsScript=items.filter(it=>!it.script.trim()).length;const needsReview=items.filter(it=>it.script.trim()&&!it.verified).length;setStatus("端末の保存データから素材 "+items.length+"件・台本を復元しました。"+(needsAudio?" 音声再選択が必要："+needsAudio+"件。各素材の「音声を再選択」から元WAV/MP3を指定してください。":" 音声合計 "+(total/1048576).toFixed(2)+" MB。")+(needsScript?" 台本未入力："+needsScript+"件。":"")+(needsReview?" 音声確認待ち："+needsReview+"件。":"")+(needsAudio?" 元音声の差し替え完了まで保存済みデータは保持します。":(needsScript||needsReview?" 各項目を確認してからZIPを書き出してください。":" 書き出し設定へ進めます。")));}}).catch(err=>{setDraftStatus("復元できません："+(err.name||"Error")+"："+err.message);setStatus("端末の保存データを開けませんでした。既存データを保護するため自動保存を停止しました。ページを閉じず、元音声ファイルを再選択してください。");});
+restoreDraftFromDevice().then(restored=>{draftReady=true;if(!restored)return;render();if(restored){const total=items.reduce((n,it)=>n+(it.file?.size||0),0);const needsAudio=items.filter(it=>it.needsAudio).length;const needsScript=items.filter(it=>!it.script.trim()).length;const needsReview=items.filter(it=>it.script.trim()&&!it.verified).length;setStatus("端末の保存データから素材 "+items.length+"件・台本を復元しました。"+(needsAudio?" 音声再選択が必要："+needsAudio+"件。各素材の「音声を再選択」から元WAV/MP3を指定してください。":" 音声合計 "+(total/1048576).toFixed(2)+" MB。")+(needsScript?" 台本未入力："+needsScript+"件。":"")+(needsReview?" 音声確認待ち："+needsReview+"件。":"")+(needsAudio?" 元音声の差し替え完了まで保存済みデータは保持します。":(needsScript||needsReview?" 各項目を確認してからZIPを書き出してください。":" 書き出し設定へ進めます。")));}}).catch(err=>{setDraftStatus("復元できません："+(err.name||"Error")+"："+err.message);setStatus("端末の保存データを開けませんでした。既存データを保護するため自動保存を停止しました。ページを閉じず、元音声ファイルを再選択してください。");});
 })();
 </script>
 </body></html>
