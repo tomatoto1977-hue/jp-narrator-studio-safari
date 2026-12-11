@@ -99,7 +99,7 @@ function openDraftDb(){
 }
 function persistDraft(){
  return openDraftDb().then(db=>new Promise((resolve,reject)=>{
-  const snapshot={id:DRAFT_KEY,schema:1,savedAt:new Date().toISOString(),title:$("#title").value,
+  const snapshot={id:DRAFT_KEY,schema:1,savedAt:new Date().toISOString(),title:$("title").value,
    items:items.map(it=>({name:it.file.name,type:it.file.type||"application/octet-stream",blob:it.file,script:it.script||"",duration:it.duration||0,verified:!!it.verified,ttsProvider:it.ttsProvider||null,ttsSpeaker:it.ttsSpeaker||null,ttsSpeakerName:it.ttsSpeakerName||null,ttsStyleName:it.ttsStyleName||null,ttsLanguage:it.ttsLanguage||null}))};
   const tx=db.transaction(DRAFT_STORE,"readwrite"),store=tx.objectStore(DRAFT_STORE);
   const put=store.put(snapshot);
