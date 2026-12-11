@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.13
+# JP Narrator Studio v1.3.14
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -12,7 +12,7 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
 - 台本のみのクリップ作成
-- IndexedDBによる編集内容・音声Blob・台本・確認状態・TTSメタデータの端末内自動保存（約450msデバウンス）
+- IndexedDBによる編集内容・音声ArrayBuffer・台本・確認状態・TTSメタデータの端末内自動保存（約450msデバウンス）
 - ページ再読み込み時の自動復元と、画面上の「端末の保存データを復元」操作
 - 保存トランザクション完了待ち、保存日時表示、容量不足などの保存失敗表示
 - 任意のVOICEVOX ENGINEへの接続テスト（話者確認・試し読み音声の生成）
@@ -158,7 +158,7 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 
 ## Current release note
 
-- The GitHub main release candidate is v1.3.13. Render Live deployment is tracked separately.
+- The GitHub main release candidate is v1.3.14. Render Live deployment is tracked separately.
 - This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
 
 
@@ -177,3 +177,10 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Existing schema 1 Blob drafts are migrated on restore by reading the Blob and writing the next autosave in schema 2. A FileReader fallback is used if `Blob.arrayBuffer()` fails.
 - Restore is atomic: if any stored audio cannot be read, the current in-memory item list is not replaced. The UI identifies the affected filename and requests re-selection of the original WAV/MP3 rather than silently substituting an empty file.
 - This change requires iPhone Safari acceptance: reload the page, confirm the restored audio player works, then export the ZIP. Node tests cannot prove iOS IndexedDB persistence behavior.
+
+
+## v1.3.14 per-clip audio recovery
+
+- Each clip now has an **音声を再選択** action. If an older iPhone Safari IndexedDB Blob cannot be read, choose the original WAV/MP3 for that clip without deleting and recreating its script.
+- Replacing a clip preserves its script and order, resets duration and manual audio-review confirmation, and queues an autosave using the v1.3.13 ArrayBuffer storage format.
+- The user must replay the replacement and confirm the audio matches the retained script before export.
