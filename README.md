@@ -194,3 +194,10 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Once all missing audio has been replaced, autosave resumes using ArrayBuffer schema 2. Each replaced clip must be replayed and manually checked before ZIP export.
 - If a retained script is sufficient to regenerate a missing clip, successful Kokoro or VOICEVOX synthesis clears the pending-audio-reselection state so autosave can resume. The generated audio still requires playback and manual script-match confirmation.
 - Real iPhone Safari acceptance is required to confirm the behavior with the affected device's existing IndexedDB records.
+
+## IndexedDB restore race protection
+
+- Initial automatic restoration must finish before autosave is allowed to write.
+- An empty in-memory clip list does not overwrite an existing recoverable draft during startup, rendering, or page exit.
+- The explicit 「一覧をクリア」 action remains the intentional path for saving an empty list.
+- This protects a saved draft when Safari reloads or closes while the initial IndexedDB read is still pending.
