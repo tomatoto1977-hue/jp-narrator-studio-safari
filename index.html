@@ -257,7 +257,7 @@ async function loadKokoro(){
    setStatus("Kokoroライブラリを読み込んでいます…");
    const mod=await import("https://cdn.jsdelivr.net/npm/kokoro-js-jp@0.2.0/dist/kokoro-jp.web.js");
    setStatus("Kokoro-82Mモデルを読み込んでいます。初回は数分かかる場合があります…");
-   const instance=await mod.KokoroJP.load();
+   const instance=await mod.KokoroJP.load({dtype:"q8"});
    kokoroTts=instance;return instance;
   })().catch(err=>{kokoroLoadPromise=null;throw err;});
  }
@@ -275,7 +275,21 @@ async function synthesizeKokoroClip(tts,text,voice,ctx){
   const generated=await tts.speak(chunks[i],voice);
   const blob=generated&&typeof generated.toBlob==="function"?generated.toBlob():null;
   if(!blob||!blob.size)throw Error("空の音声データ（セグメント "+(i+1)+"）。");
+  // Keep the upstream Kokoro blob intact for a single segment. This matches
+  // the upstream browser demo playback path and avoids an unnecessary
+  // decode/resample/re-encode round trip on iPhone Safari.
+  if(chunks.length===1){
+   if(!/^audio\/(wav|x-wav|mpeg|mp4|octet-stream)/i.test(blob.type||""))throw Error("Kokoro音声Blobの形式を確認できません："+(blob.type||"unknown"));
+   return blob;
+  }
   const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+  let energy=0,peak=0,sampleCount=0;
+  for(let channel=0;channel<decoded.numberOfChannels;channel++){
+   const data=decoded.getChannelData(channel);
+   for(let n=0;n<data.length;n++){const value=data[n];energy+=value*value;peak=Math.max(peak,Math.abs(value));sampleCount++;}
+  }
+  const rms=sampleCount?Math.sqrt(energy/sampleCount):0;
+  if(!Number.isFinite(rms)||rms<0.00001||peak<0.0001)throw Error("Kokoro出力が無音に近いため停止しました（セグメント "+(i+1)+"、RMS "+rms.toFixed(7)+"、peak "+peak.toFixed(7)+"）。");
   const pauseSamples=i<chunks.length-1?Math.round(TARGET_RATE*0.12):0;
   const remaining=maxSamples-total-pauseSamples;
   const pcm=encodeAudioBufferToPcm16(decoded,TARGET_RATE,remaining);
