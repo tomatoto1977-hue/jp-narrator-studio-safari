@@ -31,7 +31,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <section class="panel">
 <h2>1. 音声素材を読み込む</h2>
 <p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
-<span class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></span> <button id="add-script" class="secondary">台本だけで新規作成</button>
+<label class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></label> <button id="add-script" class="secondary">台本だけで新規作成</button>
 <p class="hint">音声素材の結合はブラウザ内で処理します。VOICEVOX生成時は入力台本が指定したENGINEへ送信されます。</p>
 <div class="row"><button id="restore-draft" class="secondary">端末の保存データを復元</button><span id="autosave-status" class="hint" role="status">この端末への自動保存を準備しています。</span></div>
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
@@ -236,10 +236,26 @@ function render(){
 }
 function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
 $("add-script").onclick=()=>{const n=items.length+1;items.push({file:new File([],"script_clip_"+n+".wav",{type:"audio/wav"}),script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null});render();setStatus("台本用の空クリップを追加しました。台本を入力してVOICEVOXで音声を生成してください。");};
-$("files").addEventListener("change",e=>{
- const files=[...e.target.files];if(!files.length){$("status").textContent="ファイルが選択されませんでした。Safariでページを開き直して再試行してください。";return;}const rejected=files.filter(f=>!f.size);const accepted=files.filter(f=>f.size>0);accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null}));e.target.value="";render();
- $("status").textContent=accepted.length?`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\n空ファイル "+rejected.length+"件は除外しました。":""}`:"選択したファイルを読み取れませんでした。iPhoneの「ファイル」でダウンロード済みか確認してください。";
-});
+let lastImportedFileKey="";
+function importSelectedAudioFiles(){
+ const input=$("files"),files=[...(input.files||[])];
+ if(!files.length)return false;
+ const key=files.map(f=>f.name+":"+f.size+":"+f.lastModified).join("|");
+ if(key===lastImportedFileKey)return true;
+ lastImportedFileKey=key;
+ const rejected=files.filter(f=>!f.size),accepted=files.filter(f=>f.size>0);
+ if(!accepted.length){$("status").textContent="選択した音声ファイルを読み取れませんでした。ファイルが空でないか確認してください。";input.value="";return false;}
+ accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null}));
+ input.value="";
+ render();
+ $("status").textContent=`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\\n空ファイル "+rejected.length+"件は除外しました。":""}`;
+ return true;
+}
+const audioFileInput=$("files");
+audioFileInput.addEventListener("click",()=>{lastImportedFileKey="";});
+audioFileInput.addEventListener("change",importSelectedAudioFiles);
+audioFileInput.addEventListener("input",importSelectedAudioFiles);
+window.addEventListener("focus",()=>setTimeout(()=>{if(audioFileInput.files&&audioFileInput.files.length)importSelectedAudioFiles();},350));
 $("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).then(savedAt=>setDraftStatus("一覧をクリアし、空の状態を端末へ保存しました："+new Date(savedAt).toLocaleTimeString("ja-JP"))).catch(err=>setDraftStatus("一覧クリア後の保存に失敗しました："+err.message));};
 $("title").addEventListener("input",scheduleDraftSave);
 function setStatus(msg,pct){$("status").textContent=msg;if(pct!==undefined)$("progress").value=pct;}

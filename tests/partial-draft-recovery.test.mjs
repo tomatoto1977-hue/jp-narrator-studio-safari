@@ -70,3 +70,13 @@ test("empty primary draft without metadata backup is not reported as a successfu
 test("manual restore shows an explicit failure status when no clips are recovered", () => {
   assert.match(html, /else\{setStatus\("復元できませんでした。クリップ0件のため、復元された素材はありません。Safariの保存データは削除せず、そのまま保持してください。"/);
 });
+
+test("iPhone Safari file picker uses a semantic label and handles change, input, and return focus", () => {
+  assert.match(html, /<label class="filepick">[\s\S]*?<input id="files" type="file"/);
+  assert.match(html, /function importSelectedAudioFiles\(\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("change",importSelectedAudioFiles\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("input",importSelectedAudioFiles\)/);
+  assert.match(html, /window\.addEventListener\("focus",\(\)=>setTimeout\(\(\)=>\{if\(audioFileInput\.files&&audioFileInput\.files\.length\)importSelectedAudioFiles\(\);\},350\)\)/);
+  assert.match(html, /受け取りました。合計/);
+  assert.match(html, /lastImportedFileKey/);
+});

@@ -213,3 +213,9 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - If the primary draft is empty and no non-empty metadata backup exists, restoration returns an unsuccessful result.
 - The UI must report that zero clips were recovered and must not show the generic successful-restore message.
 - A successful restore message is shown only when clip data was actually recovered.
+
+## iPhone Safari audio file import fallback
+
+- The audio picker is associated with a semantic label for reliable activation on iOS Safari.
+- File intake handles both `change` and `input` events and checks the selected FileList again when Safari returns focus from the Files picker.
+- A selected file is added only once per selection, and the UI reports the number and total size of files received.
