@@ -1,13 +1,17 @@
-// JP Narrator Studio subtitle timing helper v1.0.
-// Cue boundaries preserve source text exactly; timestamps are estimated from text length.
+// JP Narrator Studio subtitle timing helper v1.1.
+// Preserve sentence boundaries; timestamps are estimates based on text length.
 function splitCueText(text,maxChars=42){
-  const chars=Array.from(text);if(!chars.length)return [];
-  const out=[];let buffer="";
-  for(const ch of chars){
-    buffer+=ch;
-    if(/[。！？!?．.\n]/u.test(ch)||Array.from(buffer).length>=maxChars){out.push(buffer);buffer="";}
+  const normalized=text.replace(/\s+/gu," ").trim();
+  if(!normalized)return [];
+  const sentences=normalized.match(/[^。！？!?．.]+[。！？!?．.]?|[。！？!?．.]/gu)||[];
+  const out=[];let pending="";
+  for(const sentence of sentences){
+    if(!sentence.trim())continue;
+    const candidate=pending+sentence;
+    if(pending && Array.from(candidate).length>maxChars){out.push(pending);pending=sentence;}
+    else pending=candidate;
   }
-  if(buffer)out.push(buffer);
+  if(pending)out.push(pending);
   return out;
 }
 export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
@@ -24,4 +28,4 @@ export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
   });
 }
 function stamp(seconds){let ms=Math.max(0,Math.round(seconds*1000));const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);ms%=1000;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+","+String(ms).padStart(3,"0");}
-export function toSrt(cues){return cues.map((cue,i)=>(i+1)+"\n"+stamp(cue.start)+" --> "+stamp(cue.end)+"\n"+cue.text).join("\n\n")+"\n";}
+export function toSrt(cues){const valid=cues.filter(c=>typeof c.text==="string"&&c.text.trim());return valid.map((cue,i)=>(i+1)+"\n"+stamp(cue.start)+" --> "+stamp(cue.end)+"\n"+cue.text.trim()).join("\n\n")+"\n";}
