@@ -101,8 +101,23 @@ function persistDraft(){
  return openDraftDb().then(db=>new Promise((resolve,reject)=>{
   const snapshot={id:DRAFT_KEY,schema:1,savedAt:new Date().toISOString(),title:$("title").value,
    items:items.map(it=>({name:it.file.name,type:it.file.type||"application/octet-stream",blob:it.file,script:it.script||"",duration:it.duration||0,verified:!!it.verified,ttsProvider:it.ttsProvider||null,ttsSpeaker:it.ttsSpeaker||null,ttsSpeakerName:it.ttsSpeakerName||null,ttsStyleName:it.ttsStyleName||null,ttsLanguage:it.ttsLanguage||null}))};
-  const tx=db.transaction(DRAFT_STORE,"readwrite");tx.objectStore(DRAFT_STORE).put(snapshot);
-  tx.oncomplete=()=>resolve(snapshot.savedAt);tx.onerror=()=>reject(tx.error||new Error("保存トランザクションに失敗しました。"));tx.onabort=()=>reject(tx.error||new Error("保存が中断されました。"));
+  const tx=db.transaction(DRAFT_STORE,"readwrite"),store=tx.objectStore(DRAFT_STORE);
+  const put=store.put(snapshot);
+  put.onerror=()=>{try{tx.abort();}catch(e){}};
+  put.onsuccess=()=>{
+   // Read back inside the same transaction before allowing the save to commit.
+   const check=store.get(DRAFT_KEY);
+   check.onsuccess=()=>{
+    const saved=check.result;
+    const valid=!!saved&&saved.schema===1&&Array.isArray(saved.items)&&saved.items.length===snapshot.items.length&&
+     saved.items.every((item,index)=>item.name===snapshot.items[index].name&&item.blob instanceof Blob&&item.blob.size===snapshot.items[index].blob.size);
+    if(!valid){try{tx.abort();}catch(e){}}
+   };
+   check.onerror=()=>{try{tx.abort();}catch(e){}};
+  };
+  tx.oncomplete=()=>resolve(snapshot.savedAt);
+  tx.onerror=()=>reject(tx.error||new Error("保存トランザクションに失敗しました。"));
+  tx.onabort=()=>reject(tx.error||new Error("保存後の読み戻し検証に失敗したため、保存を確定しませんでした。"));
  }));
 }
 function scheduleDraftSave(){
