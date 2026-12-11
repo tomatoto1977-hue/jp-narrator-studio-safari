@@ -57,3 +57,23 @@ test("preserves exact text when a single unbroken token needs the hard fallback"
   assert.deepEqual(chunks.map(chunk => Array.from(chunk).length), [160, 160, 30]);
   assert.equal(chunks.join(""), text);
 });
+
+
+test("round-trips a 100k mixed Japanese and English narration within chunk limits", () => {
+  const text = "今日は晴れです。 The narrator speaks clearly and quickly. ".repeat(2000);
+  const chunks = splitNarrationText(text, { maxChars: 160 });
+  assert.ok(chunks.length > 500);
+  assert.equal(chunks.join(""), text);
+  assert.ok(chunks.every(chunk => Array.from(chunk).length <= 160));
+  assert.ok(chunks.some(chunk => chunk.includes("quickly")));
+  for (let index = 0; index < chunks.length - 1; index += 1) {
+    assert.ok(!(/[A-Za-z]$/u.test(chunks[index]) && /^[A-Za-z]/u.test(chunks[index + 1])));
+  }
+});
+
+test("preserves repeated spaces, newlines, and tabs exactly", () => {
+  const text = "line one  line two\\nline three\\tline four ".repeat(500);
+  const chunks = splitNarrationText(text, { maxChars: 64 });
+  assert.equal(chunks.join(""), text);
+  assert.ok(chunks.every(chunk => Array.from(chunk).length <= 64));
+});
