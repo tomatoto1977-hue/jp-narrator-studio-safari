@@ -111,6 +111,8 @@ async function readAudioBytes(blob){
  }
 }
 async function persistDraft(){
+ // Never overwrite a recoverable draft while any clip still needs its original audio reselected.
+ if(items.some(it=>it.needsAudio))throw new Error("音声未再選択の素材があります。元音声を再選択するまで保存データは上書きしません。");
  // Store byte buffers rather than Blob/File objects to avoid Safari IndexedDB backing-object read failures.
  const audioItems=await Promise.all(items.map(async it=>({
   name:it.file.name,type:it.file.type||"application/octet-stream",bytes:await readAudioBytes(it.file),
@@ -139,6 +141,7 @@ async function persistDraft(){
  }));
 }
 function scheduleDraftSave(){
+ if(items.some(it=>it.needsAudio)){setDraftStatus("音声の再選択待ちです。元の保存データは上書きせず保持しています。");return;}
  if(draftSaveTimer)clearTimeout(draftSaveTimer);
  setDraftStatus("変更を検出。端末へ自動保存します…");
  draftSaveTimer=setTimeout(()=>{
@@ -161,12 +164,13 @@ async function restoreDraftFromDevice(){
    else if(saved.blob instanceof Blob)bytes=await readAudioBytes(saved.blob);
    else throw new Error("音声データ本体が保存されていません。");
   }catch(error){
-   throw new Error("「"+(saved.name||"音声ファイル")+"」の保存データをSafariから読み出せません。元のWAV/MP3を再選択してください。詳細："+(error&&error.message?error.message:String(error)));
+   bytes=null;
   }
-  if(!(bytes instanceof ArrayBuffer)||!bytes.byteLength)throw new Error("「"+(saved.name||"音声ファイル")+"」の保存データが空です。元のWAV/MP3を再選択してください。");
-  const type=saved.type||"audio/wav",blob=new Blob([bytes],{type});
-  let file;try{file=new File([blob],saved.name||"restored_audio.wav",{type});}catch(e){file=blob;file.name=saved.name||"restored_audio.wav";}
-  restoredItems.push({file,script:saved.script||"",duration:saved.duration||0,previewUrl:null,verified:!!saved.verified,ttsProvider:saved.ttsProvider||null,ttsSpeaker:saved.ttsSpeaker||null,ttsSpeakerName:saved.ttsSpeakerName||null,ttsStyleName:saved.ttsStyleName||null,ttsLanguage:saved.ttsLanguage||null});
+  const type=saved.type||"audio/wav";
+  let file,needsAudio=false;
+  if(bytes instanceof ArrayBuffer&&bytes.byteLength){const blob=new Blob([bytes],{type});try{file=new File([blob],saved.name||"restored_audio.wav",{type});}catch(e){file=blob;file.name=saved.name||"restored_audio.wav";}}
+  else {needsAudio=true;file=new Blob([],{type});file.name=saved.name||"音声未再選択";}
+  restoredItems.push({file,needsAudio,script:saved.script||"",duration:needsAudio?0:(saved.duration||0),previewUrl:null,verified:needsAudio?false:!!saved.verified,ttsProvider:saved.ttsProvider||null,ttsSpeaker:saved.ttsSpeaker||null,ttsSpeakerName:saved.ttsSpeakerName||null,ttsStyleName:saved.ttsStyleName||null,ttsLanguage:saved.ttsLanguage||null});
  }
  items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);});items.splice(0,...restoredItems);
  $("title").value=record.title||"ナレーション作品";
@@ -189,7 +193,7 @@ function render(){
  items.forEach((it,i)=>{
   const el=document.createElement("div");el.className="clip";
   el.innerHTML=`<div class="cliptop"><div><div class="clipname">${i+1}. ${esc(it.file.name)}</div><small>${(it.file.size/1048576).toFixed(2)} MB · ${it.duration?fmt(it.duration):"長さ未取得"}</small></div><div class="row"><button class="secondary" data-up="${i}" ${i===0?"disabled":""}>↑</button><button class="secondary" data-down="${i}" ${i===items.length-1?"disabled":""}>↓</button><button class="secondary" data-replace="${i}">音声を再選択</button><button class="secondary" data-del="${i}">削除</button></div></div><input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" data-replace-file="${i}" hidden><label>この音声の台本</label><textarea data-script="${i}" placeholder="この音声に対応する読み上げ原稿を入力">${esc(it.script)}</textarea><label class="reviewline"><input type="checkbox" data-review="${i}" ${it.verified?"checked":""} ${it.script.trim()?"":"disabled"}><span>音声を最後まで再生し、台本と一致することを確認しました</span></label>`;
-  const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.src=it.previewUrl||(it.previewUrl=URL.createObjectURL(it.file));player.style.width="100%";player.style.marginTop="8px";el.appendChild(player);host.appendChild(el);
+  if(it.needsAudio){const warning=document.createElement("p");warning.className="hint";warning.textContent="この音声は端末保存データから読み出せませんでした。台本は保持されています。元のWAV/MP3を「音声を再選択」から指定してください。保存済みデータは差し替え完了まで上書きしません。";el.appendChild(warning);}else{const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.src=it.previewUrl||(it.previewUrl=URL.createObjectURL(it.file));player.style.width="100%";player.style.marginTop="8px";el.appendChild(player);}host.appendChild(el);
  });
  host.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
  host.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>move(+b.dataset.down,1));
@@ -200,7 +204,7 @@ function render(){
   if(!file.size){setStatus("選択した音声ファイルが空です。別のファイルを選択してください。");input.value="";return;}
   const previous=items[i];if(!previous){input.value="";return;}
   if(previous.previewUrl)URL.revokeObjectURL(previous.previewUrl);
-  items[i]={...previous,file,previewUrl:null,duration:0,verified:false,ttsProvider:null,ttsSpeaker:null,ttsSpeakerName:null,ttsStyleName:null,ttsLanguage:null};
+  items[i]={...previous,file,needsAudio:false,previewUrl:null,duration:0,verified:false,ttsProvider:null,ttsSpeaker:null,ttsSpeakerName:null,ttsStyleName:null,ttsLanguage:null};
   input.value="";render();setStatus("音声を再選択しました。台本は保持しています。再生確認後に端末へ自動保存されます。");
  });
  host.querySelectorAll("[data-script]").forEach(t=>t.oninput=()=>{const it=items[+t.dataset.script];it.script=t.value;it.verified=false;const check=t.closest(".clip").querySelector("[data-review]");if(check){check.checked=false;check.disabled=!t.value.trim();}scheduleDraftSave();});
@@ -493,7 +497,7 @@ $("build").onclick=async()=>{
  }catch(err){setStatus("処理できませんでした。\n"+(err&&err.message?err.message:String(err))+"\n\n音声を短く分割するか、対応形式のWAV/MP3で再試行してください。");}
  finally{if(ctx)try{await ctx.close();}catch(e){}btn.disabled=false;}
 };
-restoreDraftFromDevice().then(restored=>{render();if(restored){const total=items.reduce((n,it)=>n+(it.file?.size||0),0);const needsScript=items.filter(it=>!it.script.trim()).length;const needsReview=items.filter(it=>it.script.trim()&&!it.verified).length;setStatus("端末の自動保存データから音声 "+items.length+"件を復元しました（合計 "+(total/1048576).toFixed(2)+" MB）。"+(needsScript?" 台本未入力："+needsScript+"件。":"")+(needsReview?" 音声確認待ち："+needsReview+"件。":"")+(needsScript||needsReview?" 各項目を確認してからZIPを書き出してください。":" 書き出し設定へ進めます。"));}}).catch(err=>{setDraftStatus("復元できませんでした："+err.message);render();setStatus("端末の自動保存データを復元できませんでした。保存データを確認して再読み込みしてください。");});
+restoreDraftFromDevice().then(restored=>{render();if(restored){const total=items.reduce((n,it)=>n+(it.file?.size||0),0);const needsAudio=items.filter(it=>it.needsAudio).length;const needsScript=items.filter(it=>!it.script.trim()).length;const needsReview=items.filter(it=>it.script.trim()&&!it.verified).length;setStatus("端末の保存データから素材 "+items.length+"件・台本を復元しました。"+(needsAudio?" 音声再選択が必要："+needsAudio+"件。各素材の「音声を再選択」から元WAV/MP3を指定してください。":" 音声合計 "+(total/1048576).toFixed(2)+" MB。")+(needsScript?" 台本未入力："+needsScript+"件。":"")+(needsReview?" 音声確認待ち："+needsReview+"件。":"")+(needsAudio?" 元音声の差し替え完了まで保存済みデータは保持します。":(needsScript||needsReview?" 各項目を確認してからZIPを書き出してください。":" 書き出し設定へ進めます。")));}}).catch(err=>{setDraftStatus("復元できません："+(err.name||"Error")+"："+err.message);render();setStatus("端末の保存データを開けませんでした。既存データは削除していません。エラー詳細は上の保存状態を確認してください。");});
 })();
 </script>
 </body></html>
