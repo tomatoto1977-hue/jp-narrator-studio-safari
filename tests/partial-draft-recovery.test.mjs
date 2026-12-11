@@ -66,3 +66,7 @@ test("empty primary draft without metadata backup is not reported as a successfu
   assert.match(html, /if\(backup&&backup\.metadataOnly&&Array\.isArray\(backup\.items\)&&backup\.items\.length\)[\s\S]*?return false;/);
   assert.match(html, /setStatus\("端末に保存されていた編集内容を復元しました。"\)/);
 });
+
+test("manual restore shows an explicit failure status when no clips are recovered", () => {
+  assert.match(html, /else\{setStatus\("復元できませんでした。クリップ0件のため、復元された素材はありません。Safariの保存データは削除せず、そのまま保持してください。"/);
+});
