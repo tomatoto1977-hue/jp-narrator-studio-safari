@@ -72,7 +72,7 @@ test("round-trips a 100k mixed Japanese and English narration within chunk limit
 });
 
 test("preserves repeated spaces, newlines, and tabs exactly", () => {
-  const text = "line one  line two\\nline three\\tline four ".repeat(500);
+  const text = "line one  line two\nline three\tline four ".repeat(500);
   const chunks = splitNarrationText(text, { maxChars: 64 });
   assert.equal(chunks.join(""), text);
   assert.ok(chunks.every(chunk => Array.from(chunk).length <= 64));
