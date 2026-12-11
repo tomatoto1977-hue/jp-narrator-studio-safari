@@ -1,18 +1,45 @@
-// JP Narrator Studio subtitle timing helper v1.1.
-// Preserve sentence boundaries; timestamps are estimates based on text length.
-function splitCueText(text,maxChars=42){
-  const normalized=text.replace(/\s+/gu," ").trim();
-  if(!normalized)return [];
-  const sentences=normalized.match(/[^。！？!?．.]+[。！？!?．.]?|[。！？!?．.]/gu)||[];
+// JP Narrator Studio subtitle timing helper v1.2.
+// Preserve headings and sentence boundaries; split long sentences at Japanese clause punctuation.
+function codePoints(text){return Array.from(text);}
+function splitAtPreferredPunctuation(text,maxChars){
+  if(codePoints(text).length<=maxChars)return [text];
+  const clauses=text.match(/[^、，,]+[、，,]?|[、，,]/gu)||[text];
   const out=[];let pending="";
-  for(const sentence of sentences){
-    if(!sentence.trim())continue;
-    const candidate=pending+sentence;
-    if(pending && Array.from(candidate).length>maxChars){out.push(pending);pending=sentence;}
+  for(const clause of clauses){
+    if(!clause)continue;
+    if(codePoints(clause).length>maxChars){
+      if(pending){out.push(pending);pending="";}
+      const chars=codePoints(clause);
+      while(chars.length>maxChars){out.push(chars.splice(0,maxChars).join(""));}
+      if(chars.length)pending=chars.join("");
+      continue;
+    }
+    const candidate=pending+clause;
+    if(pending&&codePoints(candidate).length>maxChars){out.push(pending);pending=clause;}
     else pending=candidate;
   }
   if(pending)out.push(pending);
   return out;
+}
+function splitParagraph(paragraph,maxChars){
+  const sentences=paragraph.match(/[^。！？!?．.]+[。！？!?．.]?|[。！？!?．.]/gu)||[];
+  const out=[];let pending="";
+  for(const sentence of sentences){
+    if(!sentence.trim())continue;
+    const parts=splitAtPreferredPunctuation(sentence,maxChars);
+    for(const part of parts){
+      const candidate=pending+part;
+      if(pending&&codePoints(candidate).length>maxChars){out.push(pending);pending=part;}
+      else pending=candidate;
+    }
+  }
+  if(pending)out.push(pending);
+  return out;
+}
+function splitCueText(text,maxChars=42){
+  const normalized=text.replace(/\r\n?/gu,"\n");
+  const paragraphs=normalized.split(/\n+/gu).map(part=>part.trim()).filter(Boolean);
+  return paragraphs.flatMap(paragraph=>splitParagraph(paragraph,maxChars));
 }
 export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
   if(typeof text!=="string")throw new TypeError("text must be a string");
@@ -20,9 +47,9 @@ export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
   if(!Number.isFinite(offset)||offset<0)throw new RangeError("offset must be non-negative");
   if(!Number.isInteger(maxChars)||maxChars<8||maxChars>120)throw new RangeError("maxChars must be 8..120");
   const parts=splitCueText(text,maxChars);if(!parts.length)return [];
-  const total=parts.reduce((n,s)=>n+Array.from(s).length,0);let used=0;
+  const total=parts.reduce((n,s)=>n+codePoints(s).length,0);let used=0;
   return parts.map((content,index)=>{
-    const start=offset+duration*used/total;used+=Array.from(content).length;
+    const start=offset+duration*used/total;used+=codePoints(content).length;
     const end=index===parts.length-1?offset+duration:offset+duration*used/total;
     return {start,end,text:content};
   });
