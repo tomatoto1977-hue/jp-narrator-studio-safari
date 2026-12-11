@@ -123,18 +123,27 @@ async function persistDraft(){
  return openDraftDb().then(db=>new Promise((resolve,reject)=>{
   const snapshot={id:DRAFT_KEY,schema:2,savedAt:new Date().toISOString(),title:$("title").value,items:audioItems};
   const tx=db.transaction(DRAFT_STORE,"readwrite"),store=tx.objectStore(DRAFT_STORE);
-  const put=store.put(snapshot);
-  put.onerror=()=>{try{tx.abort();}catch(e){}};
-  put.onsuccess=()=>{
-   const check=store.get(DRAFT_KEY);
-   check.onsuccess=()=>{
-    const saved=check.result;
-    const valid=!!saved&&saved.schema===2&&Array.isArray(saved.items)&&saved.items.length===snapshot.items.length&&
-     saved.items.every((item,index)=>item.name===snapshot.items[index].name&&item.bytes instanceof ArrayBuffer&&item.bytes.byteLength===snapshot.items[index].bytes.byteLength&&item.bytes.byteLength>0&&new Uint8Array(item.bytes)[0]===new Uint8Array(snapshot.items[index].bytes)[0]&&new Uint8Array(item.bytes)[item.bytes.byteLength-1]===new Uint8Array(snapshot.items[index].bytes)[snapshot.items[index].bytes.byteLength-1]);
-    if(!valid){try{tx.abort();}catch(e){}}
+  const previousReq=store.get(DRAFT_KEY);
+  previousReq.onsuccess=()=>{
+   const previous=previousReq.result;
+   if(previous&&Array.isArray(previous.items)&&previous.items.length){
+    const metadataBackup={id:DRAFT_KEY+"-metadata-backup",schema:1,metadataOnly:true,savedAt:previous.savedAt||new Date().toISOString(),title:previous.title||"ナレーション作品",items:previous.items.map(item=>({name:item.name||"音声未再選択",type:item.type||"audio/wav",script:item.script||"",duration:item.duration||0,verified:false,ttsProvider:item.ttsProvider||null,ttsSpeaker:item.ttsSpeaker||null,ttsSpeakerName:item.ttsSpeakerName||null,ttsStyleName:item.ttsStyleName||null,ttsLanguage:item.ttsLanguage||null}))});
+    store.put(metadataBackup);
+   }
+   const put=store.put(snapshot);
+   put.onerror=()=>{try{tx.abort();}catch(e){}};
+   put.onsuccess=()=>{
+    const check=store.get(DRAFT_KEY);
+    check.onsuccess=()=>{
+     const saved=check.result;
+     const valid=!!saved&&saved.schema===2&&Array.isArray(saved.items)&&saved.items.length===snapshot.items.length&&
+      saved.items.every((item,index)=>item.name===snapshot.items[index].name&&item.bytes instanceof ArrayBuffer&&item.bytes.byteLength===snapshot.items[index].bytes.byteLength&&item.bytes.byteLength>0&&new Uint8Array(item.bytes)[0]===new Uint8Array(snapshot.items[index].bytes)[0]&&new Uint8Array(item.bytes)[item.bytes.byteLength-1]===new Uint8Array(snapshot.items[index].bytes)[snapshot.items[index].bytes.byteLength-1]);
+     if(!valid){try{tx.abort();}catch(e){}}
+    };
+    check.onerror=()=>{try{tx.abort();}catch(e){}};
    };
-   check.onerror=()=>{try{tx.abort();}catch(e){}};
   };
+  previousReq.onerror=()=>{try{tx.abort();}catch(e){}};
   tx.oncomplete=()=>resolve(snapshot.savedAt);
   tx.onerror=()=>reject(tx.error||new Error("保存トランザクションに失敗しました。"));
   tx.onabort=()=>reject(tx.error||new Error("保存後の読み戻し検証に失敗したため、保存を確定しませんでした。"));
@@ -158,6 +167,18 @@ async function restoreDraftFromDevice(){
   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error("保存データを読み取れません。"));
  });
  if(!record||!Array.isArray(record.items)){setDraftStatus("この端末に復元できる保存データはありません。");return false;}
+ if(!record.items.length){
+  const backup=await new Promise((resolve,reject)=>{
+   const tx=db.transaction(DRAFT_STORE,"readonly"),req=tx.objectStore(DRAFT_STORE).get(DRAFT_KEY+"-metadata-backup");
+   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error("台本バックアップを読み取れません。"));
+  });
+  if(backup&&backup.metadataOnly&&Array.isArray(backup.items)&&backup.items.length){
+   record=backup;setDraftStatus("空の保存データを検出。台本バックアップから復元し、音声は再選択が必要です。");
+  }else{
+   setDraftStatus("保存データは存在しますがクリップ0件です。利用可能な台本バックアップもありません。");
+   return true;
+  }
+ }
  const restoredItems=[];
  for(const saved of record.items){
   let bytes;

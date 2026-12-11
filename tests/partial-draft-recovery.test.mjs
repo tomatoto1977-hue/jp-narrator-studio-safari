@@ -47,3 +47,16 @@ test("empty clip lists cannot overwrite a recoverable draft during render or pag
 test("explicit clear remains the only empty-draft save path", () => {
   assert.match(html, /\$\("clear"\)\.onclick=[\s\S]*?draftSaveQueue=draftSaveQueue\.then\(\(\)=>persistDraft\(\)\)/);
 });
+
+test("each successful non-empty save keeps a lightweight metadata-only backup", () => {
+  assert.match(html, /metadataBackup=\{id:DRAFT_KEY\+"-metadata-backup",schema:1,metadataOnly:true/);
+  assert.match(html, /previous\.items\.map\(item=>\(\{name:item\.name/);
+  assert.match(html, /if\(previous&&Array\.isArray\(previous\.items\)&&previous\.items\.length\)/);
+});
+
+test("empty primary draft falls back to metadata backup and marks audio for reselection", () => {
+  assert.match(html, /if\(!record\.items\.length\)\{[\s\S]*?DRAFT_KEY\+"-metadata-backup"/);
+  assert.match(html, /if\(backup&&backup\.metadataOnly&&Array\.isArray\(backup\.items\)&&backup\.items\.length\)/);
+  assert.match(html, /音声は再選択が必要です/);
+  assert.match(html, /bytes instanceof ArrayBuffer&&bytes\.byteLength/);
+});

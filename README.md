@@ -201,3 +201,9 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - An empty in-memory clip list does not overwrite an existing recoverable draft during startup, rendering, or page exit.
 - The explicit 「一覧をクリア」 action remains the intentional path for saving an empty list.
 - This protects a saved draft when Safari reloads or closes while the initial IndexedDB read is still pending.
+
+## Draft metadata recovery backup
+
+- Every successful non-empty draft save keeps one lightweight metadata-only backup of the previous snapshot (scripts, filenames, duration and voice metadata; no audio bytes).
+- If the primary IndexedDB draft is unexpectedly empty, restoration falls back to that metadata backup and marks each restored clip as needing audio reselection.
+- The backup is a recovery aid, not an audio backup. Users must keep exported ZIPs and original audio files in iPhone Files.
