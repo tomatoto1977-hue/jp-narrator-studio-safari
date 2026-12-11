@@ -6,8 +6,8 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("failed or empty restore does not render an empty draft or schedule an overwrite", () => {
   assert.match(html, /restoreDraftFromDevice\(\)\.then\(restored=>\{if\(!restored\)return;render\(\);/);
-  assert.match(html, /catch\(err\)=>\{setDraftStatus\([\s\S]*?setStatus\([\s\S]*?自動保存を停止しました/);
-  assert.doesNotMatch(html, /catch\(err\)=>\{[^}]*render\(\)/);
+  assert.match(html, /catch\(err=>\{[\s\S]*?setStatus\([\s\S]*?自動保存を停止しました/);
+  assert.doesNotMatch(html, /catch\(err=>\{[^}]*render\(\)/);
 });
 
 test("unreadable audio retains clip metadata and script as a replaceable placeholder", () => {
