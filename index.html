@@ -204,7 +204,7 @@ $("restore-draft").onclick=async()=>{
  const btn=$("restore-draft");if(btn.disabled)return;
  if(items.length&&!confirm("現在の編集内容を、端末に保存されているデータで置き換えますか？"))return;
  btn.disabled=true;
- try{const ok=await restoreDraftFromDevice();if(ok){draftReady=true;render();setStatus("端末に保存されていた編集内容を復元しました。");}}
+ try{const ok=await restoreDraftFromDevice();if(ok){draftReady=true;render();setStatus("端末に保存されていた編集内容を復元しました。");}else{setStatus("復元できませんでした。クリップ0件のため、復元された素材はありません。Safariの保存データは削除せず、そのまま保持してください。");}}
  catch(err){setDraftStatus("復元できません："+err.message);}
  finally{btn.disabled=false;}
 };
