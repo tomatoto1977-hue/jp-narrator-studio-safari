@@ -111,15 +111,12 @@ async function readAudioBytes(blob){
  }
 }
 async function persistDraft(){
- // iOS Safari can retain IndexedDB Blob metadata while losing access to its backing object.
- // Store byte buffers instead; structured-cloned ArrayBuffers survive page reloads more reliably.
+ // Store byte buffers rather than Blob/File objects to avoid Safari IndexedDB backing-object read failures.
  const audioItems=await Promise.all(items.map(async it=>({
-  name:it.file.name,type:it.file.type||"application/octet-stream",
-  bytes:await readAudioBytes(it.file),
+  name:it.file.name,type:it.file.type||"application/octet-stream",bytes:await readAudioBytes(it.file),
   script:it.script||"",duration:it.duration||0,verified:!!it.verified,
   ttsProvider:it.ttsProvider||null,ttsSpeaker:it.ttsSpeaker||null,
-  ttsSpeakerName:it.ttsSpeakerName||null,ttsStyleName:it.ttsStyleName||null,
-  ttsLanguage:it.ttsLanguage||null
+  ttsSpeakerName:it.ttsSpeakerName||null,ttsStyleName:it.ttsStyleName||null,ttsLanguage:it.ttsLanguage||null
  })));
  return openDraftDb().then(db=>new Promise((resolve,reject)=>{
   const snapshot={id:DRAFT_KEY,schema:2,savedAt:new Date().toISOString(),title:$("title").value,items:audioItems};
@@ -134,7 +131,22 @@ async function persistDraft(){
      saved.items.every((item,index)=>item.name===snapshot.items[index].name&&item.bytes instanceof ArrayBuffer&&item.bytes.byteLength===snapshot.items[index].bytes.byteLength&&item.bytes.byteLength>0&&new Uint8Array(item.bytes)[0]===new Uint8Array(snapshot.items[index].bytes)[0]&&new Uint8Array(item.bytes)[item.bytes.byteLength-1]===new Uint8Array(snapshot.items[index].bytes)[snapshot.items[index].bytes.byteLength-1]);
     if(!valid){try{tx.abort();}catch(e){}}
    };
-   check.onerasync function restoreDraftFromDevice(){
+   check.onerror=()=>{try{tx.abort();}catch(e){}};
+  };
+  tx.oncomplete=()=>resolve(snapshot.savedAt);
+  tx.onerror=()=>reject(tx.error||new Error("保存トランザクションに失敗しました。"));
+  tx.onabort=()=>reject(tx.error||new Error("保存後の読み戻し検証に失敗したため、保存を確定しませんでした。"));
+ }));
+}
+function scheduleDraftSave(){
+ if(draftSaveTimer)clearTimeout(draftSaveTimer);
+ setDraftStatus("変更を検出。端末へ自動保存します…");
+ draftSaveTimer=setTimeout(()=>{
+  draftSaveTimer=null;
+  draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).then(savedAt=>setDraftStatus("端末に自動保存済み："+new Date(savedAt).toLocaleTimeString("ja-JP"))).catch(err=>setDraftStatus("自動保存できません："+(err&&err.name==="QuotaExceededError"?"iPhoneの空き容量が不足しています。":err.message)));
+ },450);
+}
+async function restoreDraftFromDevice(){
  const db=await openDraftDb();
  const record=await new Promise((resolve,reject)=>{
   const tx=db.transaction(DRAFT_STORE,"readonly"),req=tx.objectStore(DRAFT_STORE).get(DRAFT_KEY);
@@ -146,7 +158,7 @@ async function persistDraft(){
   let bytes;
   try{
    if(saved.bytes instanceof ArrayBuffer)bytes=saved.bytes;
-   else if(saved.blob instanceof Blob)bytes=await readAudioBytes(saved.blob); // one-time migration from v1 Blob records
+   else if(saved.blob instanceof Blob)bytes=await readAudioBytes(saved.blob);
    else throw new Error("音声データ本体が保存されていません。");
   }catch(error){
    throw new Error("「"+(saved.name||"音声ファイル")+"」の保存データをSafariから読み出せません。元のWAV/MP3を再選択してください。詳細："+(error&&error.message?error.message:String(error)));
@@ -158,13 +170,6 @@ async function persistDraft(){
  }
  items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);});items.splice(0,...restoredItems);
  $("title").value=record.title||"ナレーション作品";
- setDraftStatus("端末の保存データを復元しました："+new Date(record.savedAt||Date.now()).toLocaleString("ja-JP"));
- return true;
-}
-=saved.blob instanceof Blob?saved.blob:new Blob([],{type:saved.type||"application/octet-stream"});
-  let file;try{file=new File([blob],saved.name||"restored_audio.wav",{type:saved.type||blob.type||"audio/wav"});}catch(e){file=blob;file.name=saved.name||"restored_audio.wav";}
-  items.push({file,script:saved.script||"",duration:saved.duration||0,previewUrl:null,verified:!!saved.verified,ttsProvider:saved.ttsProvider||null,ttsSpeaker:saved.ttsSpeaker||null,ttsSpeakerName:saved.ttsSpeakerName||null,ttsStyleName:saved.ttsStyleName||null,ttsLanguage:saved.ttsLanguage||null});
- }
  setDraftStatus("端末の保存データを復元しました："+new Date(record.savedAt||Date.now()).toLocaleString("ja-JP"));
  return true;
 }
