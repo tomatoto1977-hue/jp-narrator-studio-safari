@@ -403,9 +403,13 @@ $("build").onclick=async()=>{
   for(let i=0;i<items.length;i++){setStatus(`${i+1}/${items.length}件目をデコード中：${items[i].file.name}`,5+Math.round(i/items.length*35));const d=await decodeItem(items[i],ctx);items[i].duration=d.duration;decoded.push(d);}
   const total=decoded.reduce((a,d)=>a+d.samples.length,0);if(total>0x7ffff000)throw new Error("WAVのサイズ上限を超えます。素材を分割してください。");
   setStatus("音声を順番に結合しています…",45);
-  const merged=new Float32Array(total);let pos=0,cursor=0;const subtitles=[];
-  decoded.forEach((d,i)=>{merged.set(d.samples,pos);const start=cursor;cursor+=d.duration;const text=items[i].script.trim()||`（${items[i].file.name}）`;subtitles.push(`${i+1}\n${srtTime(start)} --> ${srtTime(cursor)}\n${text.replace(/\r?\n/g,"\n")}`);pos+=d.samples.length;});
-  const wav=makeWav(merged,TARGET_RATE);\n  const subtitleModule=await import("./subtitle-timing.mjs");\n  const timedCues=[];let subtitleCursor=0;\n  decoded.forEach((d,i)=>{const cues=subtitleModule.buildTimedSubtitles(items[i].script.trim()||`（${items[i].file.name}）`,d.duration,subtitleCursor,{maxChars:42});timedCues.push(...cues);subtitleCursor+=d.duration;});\n  const srt=subtitleModule.toSrt(timedCues);
+  const merged=new Float32Array(total);let pos=0,cursor=0;
+  decoded.forEach((d,i)=>{merged.set(d.samples,pos);cursor+=d.duration;pos+=d.samples.length;});
+  const wav=makeWav(merged,TARGET_RATE);
+  const subtitleModule=await import("./subtitle-timing.mjs");
+  const timedCues=[];let subtitleCursor=0;
+  decoded.forEach((d,i)=>{const cues=subtitleModule.buildTimedSubtitles(items[i].script.trim()||`（${items[i].file.name}）`,d.duration,subtitleCursor,{maxChars:42});timedCues.push(...cues);subtitleCursor+=d.duration;});
+  const srt=subtitleModule.toSrt(timedCues);
   const script=items.map((it,i)=>`【${i+1}】${it.file.name}\n${it.script}`).join("\n\n");
   const title=$("title").value.trim()||"ナレーション作品";
   const manifest={app:"JP Narrator Studio",version:"1.3.6",created_at:new Date().toISOString(),title,subtitle_timing:{method:"estimated_by_text_length_within_each_clip",unit:"sentence_or_short_phrase",max_characters:42,warning:"Estimated timing only; not aligned to measured speech timestamps. Review before publication."},tts:{used:items.some(it=>it.ttsProvider),providers:[...new Set(items.map(it=>it.ttsProvider).filter(Boolean))],speakers:[...new Map(items.filter(it=>it.ttsSpeaker).map(it=>[it.ttsSpeaker,{style_id:it.ttsSpeaker,speaker_name:it.ttsSpeakerName,style_name:it.ttsStyleName,language:it.ttsLanguage||null}])).values()],kokoro_voices:[...new Set(items.filter(it=>it.ttsProvider==="Kokoro").map(it=>it.ttsSpeaker))]},script_audio_review:{method:"manual_listening",all_clips_confirmed:true,confirmed_by_user_in_browser:true,automatic_speech_recognition:false},output:{audio:"combined.wav",format:"PCM WAV 16-bit mono 24000Hz",duration_seconds:cursor,subtitle:"subtitles.srt"},source_files:items.map((it,i)=>({order:i+1,name:it.file.name,size_bytes:it.file.size,duration_seconds:decoded[i].duration,decoded_sample_rate:decoded[i].sourceRate,script_characters:it.script.length,script_audio_match_confirmed:it.verified})),notes:["処理はブラウザ内で実行。音声ファイルはサーバーへ送信していません。","このZIPのCRC32はZIP構造の整合性確認用で、SHA-256署名ではありません。","VOICEVOX ENGINEは外部接続時のみ利用。エンジン本体はこのサイトに同梱しません。"]};
