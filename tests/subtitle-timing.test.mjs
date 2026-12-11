@@ -39,7 +39,7 @@ test("normalizes blank paragraph lines and never emits empty cues",()=>{
  assert.ok(cues.every(c=>c.text.trim().length>0));
  assert.equal(cues.map(c=>c.text).join(""),"タイトル本文です。次の段落です。");
  const srt=toSrt(cues);
- assert.doesNotMatch(srt,/\n\\d+\n[^\n]+ --> [^\n]+\n\n/);
+ assert.doesNotMatch(srt,/\n\d+\n[^\n]+ --> [^\n]+\n\n/);
 });
 test("SRT uses sequential cue numbers and millisecond timestamps",()=>{
  const srt=toSrt(buildTimedSubtitles("こんにちは。さようなら。",4,0,{maxChars:8}));
