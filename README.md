@@ -120,3 +120,11 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - The saved record includes audio Blob/File data, clip order, scripts, review flags, TTS provider/voice metadata, duration metadata, and project title.
 - Storage quota errors are surfaced in the UI. IndexedDB is browser-local storage, not a durable backup; export the ZIP to iPhone Files as a separate backup.
 - Acceptance still required on physical iPhone Safari: edit → wait for saved indicator → close/reopen tab → verify clips/audio/scripts/review flags → manual restore → verify quota/error behavior. This GitHub candidate has not been deployed or device-tested.
+
+
+## v1.3.6 sentence-level subtitle export
+
+- SRT export now splits each source script into sentence/short-phrase cues (target maximum 42 Unicode code points per cue).
+- Cue timestamps are estimated by distributing each source clip's measured duration in proportion to cue text length. The cues preserve the full source script text and remain within that clip's timeline.
+- These are approximate timestamps, not measured speech alignment or ASR word timings. Always review and adjust subtitle timing in a video editor before publication.
+- ZIP manifest version and attribution/readme labels are updated to v1.3.6.
