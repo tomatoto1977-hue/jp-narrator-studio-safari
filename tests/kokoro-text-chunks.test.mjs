@@ -44,9 +44,9 @@ test("keeps English words intact when a long narration crosses the chunk limit",
   assert.equal(chunks.join(""), text);
   assert.ok(chunks.every(chunk => Array.from(chunk).length <= 160));
   for (let index = 0; index < chunks.length - 1; index += 1) {
-    assert.ok(/\\s$/u.test(chunks[index]), "each English chunk boundary should end after whitespace");
+    assert.ok(/\s$/u.test(chunks[index]), "each English chunk boundary should end after whitespace");
   }
-  assert.ok(chunks.some(chunk => /(?:^|\\s)quickly(?:\\s|$)/u.test(chunk)));
+  assert.ok(chunks.some(chunk => /(?:^|\s)quickly(?:\s|$)/u.test(chunk)));
   assert.ok(!chunks.some(chunk => chunk.endsWith("quick")));
   assert.ok(!chunks.some(chunk => chunk.startsWith("ly")));
 });
