@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.3
+# JP Narrator Studio v1.3.8
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -128,3 +128,11 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Cue timestamps are estimated by distributing each source clip's measured duration in proportion to cue text length. The cues preserve the full source script text and remain within that clip's timeline.
 - These are approximate timestamps, not measured speech alignment or ASR word timings. Always review and adjust subtitle timing in a video editor before publication.
 - ZIP manifest version and attribution/readme labels are updated to v1.3.6.
+
+
+## v1.3.8 sentence-boundary correction
+
+- Keep each source sentence in its own subtitle cue, even when several short sentences would fit under the 42-character target.
+- Split an individual long sentence at clause punctuation where possible; retain the Unicode-safe fallback for indivisible long text.
+- Preserve title and paragraph boundaries, omit empty cues, and keep the full source text in order.
+- Cue timing remains estimated by text length within each source clip; it is not speech-recognition alignment.
