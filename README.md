@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.9
+# JP Narrator Studio v1.3.10
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -7,7 +7,7 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 - Kokoro-82M + kokoro-js-jpによる日本語TTS（ブラウザ内推論、外部ENGINE不要）
 - Kokoro日本語音声5種（jf_alpha / jf_gongitsune / jf_nezumi / jf_tebukuro / jm_kumo）の選択
 - Kokoroのモデル・辞書は初回使用時に遅延取得し、同じページ内では初期化済みエンジンを再利用
-- 長文台本は最大320文字単位に分割し、文末・句読点を優先して逐次合成後にPCM WAVへ結合（クリップごとに約48MBの出力上限）
+- 長文台本は最大160文字単位に分割し、文末・句読点を優先して逐次合成後にPCM WAVへ結合（クリップごと・結合後WAV全体とも約48MBの出力上限）
 - VOICEVOX ENGINEとKokoroの両方式を併設（生成ごとに明示的に選択）
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
@@ -144,7 +144,7 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Regression tests cover the case where an English word would otherwise be split across subtitle cues.
 - Cue timing remains estimated from text length within each source clip; it is not ASR or word-level speech alignment.
 
-## Current release note
+## v1.3.10 iPhone export memory guard\n\n- Before allocating the combined PCM buffer, the exporter checks the final WAV size against a 48 MiB cap. Oversized projects are stopped with a split-project instruction instead of attempting a potentially memory-exhausting allocation.\n- Kokoro chunk size is 160 Unicode code points, matching the actual synthesis call.\n- This guard bounds final WAV size; it does not prove that all iPhone Safari devices can process the maximum-size project.\n\n## Current release note
 
-- The deployed iPhone Safari interface is v1.3.9.
+- The GitHub main release candidate is v1.3.10. Render Live deployment is tracked separately.
 - This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
