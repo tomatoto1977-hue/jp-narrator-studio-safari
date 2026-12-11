@@ -265,8 +265,9 @@ async function loadKokoro(){
 }
 async function synthesizeKokoroClip(tts,text,voice,ctx){
  if(typeof splitNarrationText!=="function"||typeof encodeAudioBufferToPcm16!=="function"||typeof buildPcmWavBlob!=="function")throw Error("長文音声モジュールを読み込めませんでした。");
- const chunks=splitNarrationText(text,{maxChars:320});
+ const chunks=splitNarrationText(text,{maxChars:160});
  if(!chunks.length)throw Error("台本が空です。");
+ if(chunks.join("")!==text)throw Error("分割検証に失敗しました。台本の一部が欠落または重複しています。");
  const maxWavBytes=48*1024*1024;
  const maxSamples=Math.floor((maxWavBytes-44)/2);
  const parts=[];let total=0;
@@ -290,7 +291,7 @@ async function synthesizeKokoroClip(tts,text,voice,ctx){
   }
   const rms=sampleCount?Math.sqrt(energy/sampleCount):0;
   if(!Number.isFinite(rms)||rms<0.00001||peak<0.0001)throw Error("Kokoro出力が無音に近いため停止しました（セグメント "+(i+1)+"、RMS "+rms.toFixed(7)+"、peak "+peak.toFixed(7)+"）。");
-  const pauseSamples=i<chunks.length-1?Math.round(TARGET_RATE*0.12):0;
+  const pauseSamples=i<chunks.length-1?Math.round(TARGET_RATE*0.18):Math.round(TARGET_RATE*0.35);
   const remaining=maxSamples-total-pauseSamples;
   const pcm=encodeAudioBufferToPcm16(decoded,TARGET_RATE,remaining);
   parts.push(pcm);total+=pcm.length;
@@ -347,7 +348,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
    it.ttsProvider="Kokoro";it.ttsSpeaker=voice;it.ttsSpeakerName="Kokoro-82M";it.ttsStyleName=voice;it.ttsLanguage=language;
   });
   render();
-  setStatus("Kokoro音声生成完了（"+targets.length+"件）。長文は320文字以内の単位で分割して結合しました。使用した声ID："+voice+"。各クリップを再生し、台本との一致を確認してください。");
+  setStatus("Kokoro音声生成完了（"+targets.length+"件）。長文は160文字以内の単位で分割し、分割前後の全文一致を検証して結合しました。使用した声ID："+voice+"。各クリップを再生し、台本との一致を確認してください。");
  }catch(e){setStatus("Kokoro音声生成を完了できませんでした。\n"+(e&&e.message?e.message:String(e))+"\n途中までの音声は既存素材へ反映していません。");}
  finally{if(ctx)try{await ctx.close();}catch(e){}b.disabled=false;}
 };
