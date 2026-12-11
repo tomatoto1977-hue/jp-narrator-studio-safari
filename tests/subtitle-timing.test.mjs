@@ -57,3 +57,20 @@ test("rejects invalid durations and cue limits",()=>{
  assert.throws(()=>buildTimedSubtitles("text",0),RangeError);
  assert.throws(()=>buildTimedSubtitles("text",1,0,{maxChars:2}),RangeError);
 });
+
+test("keeps English words intact when a long clause exceeds the cue limit",()=>{
+ const source="Won't you please bring my baby to me quickly";
+ const cues=buildTimedSubtitles(source,5);
+ assert.ok(cues.length>1);
+ assert.ok(cues.every(c=>Array.from(c.text).length<=42));
+ assert.equal(cues.map(c=>c.text).join(""),source);
+ assert.ok(cues.some(c=>c.text.trim().endsWith("quickly")));
+ assert.ok(!cues.some(c=>c.text.trim().endsWith("quick")));
+ assert.ok(!cues.some(c=>c.text.trim()==="ly"));
+});
+test("writes the formerly split final word as one complete subtitle cue",()=>{
+ const source="Won't you please bring my baby to me quickly";
+ const srt=toSrt(buildTimedSubtitles(source,5));
+ assert.match(srt,/quickly\n/);
+ assert.doesNotMatch(srt,/\nquick\n|\nly\n/);
+});

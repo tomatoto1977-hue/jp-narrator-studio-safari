@@ -1,5 +1,5 @@
-// JP Narrator Studio subtitle timing helper v1.3.8.
-// Preserve headings and sentence boundaries; split long sentences at Japanese clause punctuation.
+// JP Narrator Studio subtitle timing helper v1.3.9.
+// Preserve headings and sentence boundaries; split long text at clause punctuation and word boundaries.
 function codePoints(text){return Array.from(text);}
 function splitAtPreferredPunctuation(text,maxChars){
   if(codePoints(text).length<=maxChars)return [text];
@@ -9,9 +9,20 @@ function splitAtPreferredPunctuation(text,maxChars){
     if(!clause)continue;
     if(codePoints(clause).length>maxChars){
       if(pending){out.push(pending);pending="";}
-      const chars=codePoints(clause);
-      while(chars.length>maxChars){out.push(chars.splice(0,maxChars).join(""));}
-      if(chars.length)pending=chars.join("");
+      let rest=clause;
+      while(codePoints(rest).length>maxChars){
+        const chars=codePoints(rest);
+        let splitAt=0;
+        // Prefer a whitespace boundary so ordinary words stay intact.
+        for(let i=0;i<Math.min(maxChars,chars.length);i++)if(/\s/u.test(chars[i]))splitAt=i+1;
+        // If there is no word boundary, prefer punctuation before falling back
+        // to a code-point split for genuinely unbroken text (URLs/long tokens).
+        if(!splitAt)for(let i=0;i<Math.min(maxChars,chars.length);i++)if(/[、，,;:：。！？!?]/u.test(chars[i]))splitAt=i+1;
+        if(!splitAt)splitAt=maxChars;
+        out.push(chars.slice(0,splitAt).join(""));
+        rest=chars.slice(splitAt).join("");
+      }
+      if(rest)pending=rest;
       continue;
     }
     const candidate=pending+clause;
