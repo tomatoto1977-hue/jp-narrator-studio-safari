@@ -72,3 +72,29 @@ export async function zipStoreBlobEntries(entries) {
   const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
+
+export function splitPcmChunksIntoWavBlobs(pcmChunks, sampleRate = 24000, maxBytes = DEFAULT_MAX_WAV_BYTES) {
+  if (!Array.isArray(pcmChunks)) throw new TypeError("pcmChunks must be an array");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < WAV_HEADER_BYTES + 2) throw new RangeError("maxBytes must allow a WAV header and at least one sample");
+  const maxSamples = Math.floor((maxBytes - WAV_HEADER_BYTES) / 2);
+  const parts = [];
+  let current = [], currentSamples = 0;
+  const flush = () => {
+    if (currentSamples) parts.push(buildPcmWavBlob(current, sampleRate, maxBytes));
+    current = [];
+    currentSamples = 0;
+  };
+  for (const chunk of pcmChunks) {
+    if (!(chunk instanceof Int16Array)) throw new TypeError("every PCM chunk must be Int16Array");
+    let offset = 0;
+    while (offset < chunk.length) {
+      const take = Math.min(maxSamples - currentSamples, chunk.length - offset);
+      current.push(chunk.subarray(offset, offset + take));
+      currentSamples += take;
+      offset += take;
+      if (currentSamples === maxSamples) flush();
+    }
+  }
+  flush();
+  return parts;
+}
