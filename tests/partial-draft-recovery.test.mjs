@@ -23,6 +23,11 @@ test("autosave cannot overwrite a draft while any audio replacement is pending",
   assert.match(html, /needsAudio:false,previewUrl:null,duration:0,verified:false/);
 });
 
+test("Kokoro and VOICEVOX generation clear the recovered-audio placeholder", () => {
+  assert.match(html, /it\.previewUrl=URL\.createObjectURL\(blob\);it\.needsAudio=false;it\.verified=false;it\.duration=0;\s*it\.ttsProvider="Kokoro"/);
+  assert.match(html, /it\.previewUrl=URL\.createObjectURL\(blob\);it\.needsAudio=false;it\.verified=false;it\.duration=0;it\.ttsProvider="VOICEVOX ENGINE"/);
+});
+
 test("release and export manifest are consistently versioned", () => {
   assert.match(html, /JP Narrator Studio v1\.3\.15/);
   assert.match(html, /version:"1\.3\.15"/);
