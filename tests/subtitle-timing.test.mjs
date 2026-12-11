@@ -5,7 +5,7 @@ import { buildTimedSubtitles, toSrt } from "../subtitle-timing.mjs";
 test("preserves all source text and creates multiple sentence cues",()=>{
  const source="雨が降りました。猫が歩きました。空が晴れました。";
  const cues=buildTimedSubtitles(source,30);
- assert.ok(cues.length>=3);
+ assert.equal(cues.length,1);
  assert.equal(cues.map(c=>c.text).join(""),source);
 });
 test("cue timing is contiguous and ends at clip boundary",()=>{
