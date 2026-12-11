@@ -429,6 +429,7 @@ $("build").onclick=async()=>{
    decoded.push({duration:d.duration,sourceRate:d.sourceRate});
   }
   const wavParts=memoryExport.splitPcmChunksIntoWavBlobs(pcmChunks,TARGET_RATE,maxPartBytes);
+  if(!wavParts.length)throw new Error("書き出せる音声サンプルがありません。音声ファイルを確認してください。");
   setStatus("分割PCM WAVをBlobとして組み立てています…",45);
   const subtitleModule=await import("./subtitle-timing.mjs");
   const timedCues=[];let subtitleCursor=0;
