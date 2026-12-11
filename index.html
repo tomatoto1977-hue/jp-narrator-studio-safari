@@ -175,8 +175,8 @@ async function restoreDraftFromDevice(){
   if(backup&&backup.metadataOnly&&Array.isArray(backup.items)&&backup.items.length){
    record=backup;setDraftStatus("空の保存データを検出。台本バックアップから復元し、音声は再選択が必要です。");
   }else{
-   setDraftStatus("保存データは存在しますがクリップ0件です。利用可能な台本バックアップもありません。");
-   return true;
+   setDraftStatus("保存レコードはありますがクリップ0件です。台本バックアップも見つかりません。復元できた素材はありません。");
+   return false;
   }
  }
  const restoredItems=[];
