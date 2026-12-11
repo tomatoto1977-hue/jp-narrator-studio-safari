@@ -207,3 +207,9 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Every successful non-empty draft save keeps one lightweight metadata-only backup of the previous snapshot (scripts, filenames, duration and voice metadata; no audio bytes).
 - If the primary IndexedDB draft is unexpectedly empty, restoration falls back to that metadata backup and marks each restored clip as needing audio reselection.
 - The backup is a recovery aid, not an audio backup. Users must keep exported ZIPs and original audio files in iPhone Files.
+
+## Accurate empty-restore status
+
+- If the primary draft is empty and no non-empty metadata backup exists, restoration returns an unsuccessful result.
+- The UI must report that zero clips were recovered and must not show the generic successful-restore message.
+- A successful restore message is shown only when clip data was actually recovered.
