@@ -33,7 +33,7 @@ export function splitNarrationText(text, { maxChars = 160 } = {}) {
       // The whitespace remains in the preceding chunk, so joining chunks
       // reproduces the source text byte-for-byte.
       for (let i = hardEnd - 1; i >= minEnd; i -= 1) {
-        if (/\\s/u.test(chars[i])) { cut = i + 1; break; }
+        if (/\s/u.test(chars[i])) { cut = i + 1; break; }
       }
     }
     if (cut < 0) cut = hardEnd;
