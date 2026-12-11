@@ -12,7 +12,7 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
 - 音声ファイル（WAV / MP3 / M4Aなど）の複数取込、並べ替え、個別試聴
 - 台本のみのクリップ作成
-- IndexedDBによる編集内容・音声Blob・台本・確認状態・TTSメタデータの端末内自動保存（約450msデバウンス）
+- IndexedDBによる編集内容・音声ArrayBuffer・台本・確認状態・TTSメタデータの端末内自動保存（約450msデバウンス）
 - ページ再読み込み時の自動復元と、画面上の「端末の保存データを復元」操作
 - 保存トランザクション完了待ち、保存日時表示、容量不足などの保存失敗表示
 - 任意のVOICEVOX ENGINEへの接続テスト（話者確認・試し読み音声の生成）
@@ -144,13 +144,13 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Regression tests cover the case where an English word would otherwise be split across subtitle cues.
 - Cue timing remains estimated from text length within each source clip; it is not ASR or word-level speech alignment.
 
-## v1.3.14 iPhone export memory guard
+## v1.3.13 iPhone export memory guard
 
 - The exporter converts decoded audio to PCM16 in 1,048,576-sample chunks and splits long output into ordered WAV parts, each no larger than 48 MiB. A single WAV remains `combined.wav`; multi-part output uses `combined_001.wav`, `combined_002.wav`, and so on. Reassemble in filename order in an audio editor if one continuous file is needed.
 - Kokoro chunk size is 160 Unicode code points, matching the actual synthesis call.
 - This limit bounds output size; it does not prove that all iPhone Safari devices can process the maximum-size project.
 
-## v1.3.14 sequential export memory reduction candidate
+## v1.3.13 sequential export memory reduction candidate
 
 - Export now decodes and converts one source clip at a time, checks the cumulative PCM WAV size before allocating that clip's PCM16 buffer, and retains PCM16 chunks rather than all decoded Float32 clip arrays plus a second merged Float32 array.
 - The combined WAV is assembled as a Blob from its 44-byte header and PCM16 chunks. ZIP CRC32 is calculated in 1 MiB Blob slices, and the WAV Blob is passed into the ZIP without first materializing a second full WAV ArrayBuffer.
@@ -162,7 +162,7 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
 
 
-## v1.3.14 long narration WAV splitting
+## v1.3.13 long narration WAV splitting
 
 - Long projects are no longer rejected solely because the combined PCM WAV would exceed 48 MiB. The ZIP contains ordered WAV parts, each capped at 48 MiB including its header.
 - PCM16 conversion is performed in 1,048,576-sample slices. A single-part export retains the familiar `combined.wav` name; multi-part exports use `combined_001.wav`, `combined_002.wav`, etc. The manifest lists every audio part in playback order.
@@ -170,7 +170,7 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - This does not eliminate Web Audio's requirement to decode one source clip into an AudioBuffer. A very long single source clip can still exceed iPhone Safari memory limits; splitting the source audio into shorter clips remains the safest route for constrained devices. Physical iPhone acceptance is still required.
 
 
-## v1.3.14 iPhone Safari draft audio persistence
+## v1.3.13 iPhone Safari draft audio persistence
 
 - Draft audio is stored in IndexedDB as structured-cloned `ArrayBuffer` bytes rather than Blob/File objects. This avoids Safari cases where a restored Blob retains metadata/size but its backing object cannot be read (for example, `The object can not be found here.`).
 - Draft schema 2 validates each saved buffer's type, byte length, and boundary bytes before the transaction is accepted.
