@@ -37,8 +37,8 @@ function splitParagraph(paragraph,maxChars){
   return out;
 }
 function splitCueText(text,maxChars=42){
-  const normalized=text.replace(/\\r\\n?/gu,"\\n");
-  const paragraphs=normalized.split(/\\n+/gu).map(part=>part.trim()).filter(Boolean);
+  const normalized=text.replace(/\r\n?/gu,"\n");
+  const paragraphs=normalized.split(/\n+/gu).map(part=>part.trim()).filter(Boolean);
   return paragraphs.flatMap(paragraph=>splitParagraph(paragraph,maxChars));
 }
 export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
@@ -55,4 +55,4 @@ export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
   });
 }
 function stamp(seconds){let ms=Math.max(0,Math.round(seconds*1000));const h=Math.floor(ms/3600000);ms%=3600000;const m=Math.floor(ms/60000);ms%=60000;const s=Math.floor(ms/1000);ms%=1000;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+","+String(ms).padStart(3,"0");}
-export function toSrt(cues){const valid=cues.filter(c=>typeof c.text==="string"&&c.text.trim());return valid.map((cue,i)=>(i+1)+"\\n"+stamp(cue.start)+" --> "+stamp(cue.end)+"\\n"+cue.text.trim()).join("\\n\\n")+"\\n";}
+export function toSrt(cues){const valid=cues.filter(c=>typeof c.text==="string"&&c.text.trim());return valid.map((cue,i)=>(i+1)+"\n"+stamp(cue.start)+" --> "+stamp(cue.end)+"\n"+cue.text.trim()).join("\n\n")+"\n";}
