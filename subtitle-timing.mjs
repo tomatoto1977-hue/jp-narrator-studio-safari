@@ -1,18 +1,13 @@
 // JP Narrator Studio subtitle timing helper v1.0.
-// Cue boundaries preserve the source text exactly; timestamps are estimates
-// distributed by Unicode code-point length within each audio clip.
+// Cue boundaries preserve source text exactly; timestamps are estimated from text length.
 function splitCueText(text,maxChars=42){
   const chars=Array.from(text);if(!chars.length)return [];
-  const out=[];let start=0;
-  while(start<chars.length){
-    let end=Math.min(start+maxChars,chars.length);
-    if(end<chars.length){
-      let boundary=-1;
-      for(let i=end-1;i>=start+Math.floor(maxChars*0.55);i--){if(/[。！？!?．.、，,；;：:\n]/u.test(chars[i])){boundary=i+1;break;}}
-      if(boundary>start)end=boundary;
-    }
-    out.push(chars.slice(start,end).join(""));start=end;
+  const out=[];let buffer="";
+  for(const ch of chars){
+    buffer+=ch;
+    if(/[。！？!?．.\n]/u.test(ch)||Array.from(buffer).length>=maxChars){out.push(buffer);buffer="";}
   }
+  if(buffer)out.push(buffer);
   return out;
 }
 export function buildTimedSubtitles(text,duration,offset=0,{maxChars=42}={}){
