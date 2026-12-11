@@ -1,4 +1,4 @@
-// JP Narrator Studio subtitle timing helper v1.2.
+// JP Narrator Studio subtitle timing helper v1.3.8.
 // Preserve headings and sentence boundaries; split long sentences at Japanese clause punctuation.
 function codePoints(text){return Array.from(text);}
 function splitAtPreferredPunctuation(text,maxChars){
@@ -23,17 +23,12 @@ function splitAtPreferredPunctuation(text,maxChars){
 }
 function splitParagraph(paragraph,maxChars){
   const sentences=paragraph.match(/[^。！？!?．.]+[。！？!?．.]?|[。！？!?．.]/gu)||[];
-  const out=[];let pending="";
+  const out=[];
   for(const sentence of sentences){
     if(!sentence.trim())continue;
-    const parts=splitAtPreferredPunctuation(sentence,maxChars);
-    for(const part of parts){
-      const candidate=pending+part;
-      if(pending&&codePoints(candidate).length>maxChars){out.push(pending);pending=part;}
-      else pending=candidate;
-    }
+    // Do not pack adjacent short sentences into one cue: sentence boundaries are meaningful.
+    out.push(...splitAtPreferredPunctuation(sentence,maxChars));
   }
-  if(pending)out.push(pending);
   return out;
 }
 function splitCueText(text,maxChars=42){
