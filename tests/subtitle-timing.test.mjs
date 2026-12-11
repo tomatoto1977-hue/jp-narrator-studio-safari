@@ -8,6 +8,13 @@ test("preserves all source text and creates multiple sentence cues",()=>{
  assert.equal(cues.map(c=>c.text).join(""),source);
  assert.ok(cues.length>=3);
 });
+
+test("keeps each short source sentence in its own cue at the default limit",()=>{
+ const source="雨が降りました。猫が歩きました。空が晴れました。";
+ const cues=buildTimedSubtitles(source,30);
+ assert.deepEqual(cues.map(c=>c.text),["雨が降りました。","猫が歩きました。","空が晴れました。"]);
+ assert.equal(cues.map(c=>c.text).join(""),source);
+});
 test("cue timing is contiguous and ends at clip boundary",()=>{
  const cues=buildTimedSubtitles("最初です。次です。最後です。",12,5);
  assert.equal(cues[0].start,5);
