@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.11
+# JP Narrator Studio v1.3.12
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -144,13 +144,13 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Regression tests cover the case where an English word would otherwise be split across subtitle cues.
 - Cue timing remains estimated from text length within each source clip; it is not ASR or word-level speech alignment.
 
-## v1.3.11 iPhone export memory guard
+## v1.3.12 iPhone export memory guard
 
-- The exporter checks the cumulative WAV size against a 48 MiB cap before allocating each clip's PCM16 buffer. Oversized projects are stopped with a split-project instruction.
+- The exporter converts decoded audio to PCM16 in 1,048,576-sample chunks and splits long output into ordered WAV parts, each no larger than 48 MiB. A single WAV remains `combined.wav`; multi-part output uses `combined_001.wav`, `combined_002.wav`, and so on. Reassemble in filename order in an audio editor if one continuous file is needed.
 - Kokoro chunk size is 160 Unicode code points, matching the actual synthesis call.
 - This limit bounds output size; it does not prove that all iPhone Safari devices can process the maximum-size project.
 
-## v1.3.11 sequential export memory reduction candidate
+## v1.3.12 sequential export memory reduction candidate
 
 - Export now decodes and converts one source clip at a time, checks the cumulative PCM WAV size before allocating that clip's PCM16 buffer, and retains PCM16 chunks rather than all decoded Float32 clip arrays plus a second merged Float32 array.
 - The combined WAV is assembled as a Blob from its 44-byte header and PCM16 chunks. ZIP CRC32 is calculated in 1 MiB Blob slices, and the WAV Blob is passed into the ZIP without first materializing a second full WAV ArrayBuffer.
@@ -158,5 +158,13 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 
 ## Current release note
 
-- The GitHub main release candidate is v1.3.11. Render Live deployment is tracked separately.
+- The GitHub main release candidate is v1.3.12. Render Live deployment is tracked separately.
 - This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
+
+
+## v1.3.12 long narration WAV splitting
+
+- Long projects are no longer rejected solely because the combined PCM WAV would exceed 48 MiB. The ZIP contains ordered WAV parts, each capped at 48 MiB including its header.
+- PCM16 conversion is performed in 1,048,576-sample slices. A single-part export retains the familiar `combined.wav` name; multi-part exports use `combined_001.wav`, `combined_002.wav`, etc. The manifest lists every audio part in playback order.
+- The SRT remains one continuous timeline across all source clips. Combine the WAV parts in filename order if a single continuous file is required.
+- This does not eliminate Web Audio's requirement to decode one source clip into an AudioBuffer. A very long single source clip can still exceed iPhone Safari memory limits; splitting the source audio into shorter clips remains the safest route for constrained devices. Physical iPhone acceptance is still required.
