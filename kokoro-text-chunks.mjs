@@ -1,7 +1,7 @@
 const SENTENCE_END = new Set(["。", "！", "？", "!", "?", ".", "．", "\n"]);
 const SOFT_END = new Set(["、", ",", "；", ";", "：", ":"]);
 
-export function splitNarrationText(text, { maxChars = 320 } = {}) {
+export function splitNarrationText(text, { maxChars = 160 } = {}) {
   if (typeof text !== "string") throw new TypeError("text must be a string");
   if (!Number.isInteger(maxChars) || maxChars < 32 || maxChars > 2000) {
     throw new RangeError("maxChars must be an integer between 32 and 2000");
