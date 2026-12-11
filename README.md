@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.10
+# JP Narrator Studio v1.3.11
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -144,7 +144,13 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Regression tests cover the case where an English word would otherwise be split across subtitle cues.
 - Cue timing remains estimated from text length within each source clip; it is not ASR or word-level speech alignment.
 
-## v1.3.10 iPhone export memory guard\n\n- Before allocating the combined PCM buffer, the exporter checks the final WAV size against a 48 MiB cap. Oversized projects are stopped with a split-project instruction instead of attempting a potentially memory-exhausting allocation.\n- Kokoro chunk size is 160 Unicode code points, matching the actual synthesis call.\n- This guard bounds final WAV size; it does not prove that all iPhone Safari devices can process the maximum-size project.\n\n## Current release note
+## v1.3.11 iPhone export memory guard\n\n- Before allocating the combined PCM buffer, the exporter checks the final WAV size against a 48 MiB cap. Oversized projects are stopped with a split-project instruction instead of attempting a potentially memory-exhausting allocation.\n- Kokoro chunk size is 160 Unicode code points, matching the actual synthesis call.\n- This guard bounds final WAV size; it does not prove that all iPhone Safari devices can process the maximum-size project.\n\n## v1.3.11 sequential export memory reduction candidate
 
-- The GitHub main release candidate is v1.3.10. Render Live deployment is tracked separately.
+- Export now decodes and converts one source clip at a time, checks the cumulative PCM WAV size before allocating that clip's PCM16 buffer, and retains PCM16 chunks rather than all decoded Float32 clip arrays plus a second merged Float32 array.
+- The combined WAV is assembled as a Blob from its 44-byte header and PCM16 chunks. ZIP CRC32 is calculated in 1 MiB Blob slices, and the WAV Blob is passed into the ZIP without first materializing a second full WAV ArrayBuffer.
+- This reduces avoidable peak-memory copies. It does not remove the memory required to decode one source clip, nor guarantee iPhone Safari can handle the 48 MiB output cap. Real-device long-duration and memory-pressure acceptance remains required.
+
+## Current release note
+
+- The GitHub main release candidate is v1.3.11. Render Live deployment is tracked separately.
 - This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
