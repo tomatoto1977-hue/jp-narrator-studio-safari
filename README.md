@@ -184,3 +184,12 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Each clip now has an **音声を再選択** action. If an older iPhone Safari IndexedDB Blob cannot be read, choose the original WAV/MP3 for that clip without deleting and recreating its script.
 - Replacing a clip preserves its script and order, resets duration and manual audio-review confirmation, and queues an autosave using the v1.3.13 ArrayBuffer storage format.
 - The user must replay the replacement and confirm the audio matches the retained script before export.
+
+
+## v1.3.15 partial draft recovery when Safari audio bytes are unreadable
+
+- Restore clip metadata and scripts even when an individual audio Blob/ArrayBuffer cannot be read. Affected clips remain visible with an **音声を再選択** control and an explicit warning.
+- Never save placeholder/empty audio over the existing IndexedDB draft. Autosave pauses while any clip needs its original audio reselected.
+- A failed IndexedDB open/read no longer calls `render()` on an empty list, which previously could schedule an empty autosave and overwrite the recoverable draft. The page now leaves the current empty view untouched and stops autosave on restore failure.
+- Once all missing audio has been replaced, autosave resumes using ArrayBuffer schema 2. Each replaced clip must be replayed and manually checked before ZIP export.
+- Real iPhone Safari acceptance is required to confirm the behavior with the affected device's existing IndexedDB records.
