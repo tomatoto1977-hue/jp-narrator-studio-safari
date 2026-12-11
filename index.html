@@ -400,7 +400,7 @@ document.getElementById("kokoro-generate").onclick=async function(){
    const baseName=it.file.name.replace(/(?:_kokoro)?\.[^.]+$/,"");
    if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
    it.file=new File([blob],baseName+"_kokoro.wav",{type:"audio/wav"});
-   it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;
+   it.previewUrl=URL.createObjectURL(blob);it.needsAudio=false;it.verified=false;it.duration=0;
    it.ttsProvider="Kokoro";it.ttsSpeaker=voice;it.ttsSpeakerName="Kokoro-82M";it.ttsStyleName=voice;it.ttsLanguage=language;
   });
   render();
@@ -438,7 +438,7 @@ document.getElementById("voicevox-generate").onclick=async function(){
    const baseName=it.file.name.replace(/(?:_voicevox)?\.[^.]+$/,"");
    if(it.previewUrl)URL.revokeObjectURL(it.previewUrl);
    it.file=new File([blob],baseName+"_voicevox.wav",{type:"audio/wav"});
-   it.previewUrl=URL.createObjectURL(blob);it.verified=false;it.duration=0;it.ttsProvider="VOICEVOX ENGINE";it.ttsSpeaker=id;it.ttsSpeakerName=selectedSpeaker.name||"VOICEVOX";it.ttsStyleName=selectedStyle.name||"";
+   it.previewUrl=URL.createObjectURL(blob);it.needsAudio=false;it.verified=false;it.duration=0;it.ttsProvider="VOICEVOX ENGINE";it.ttsSpeaker=id;it.ttsSpeakerName=selectedSpeaker.name||"VOICEVOX";it.ttsStyleName=selectedStyle.name||"";
   });
   render();
   setStatus("音声生成完了（"+targets.length+"件）。各音声を再生し、台本との一致を確認してください。");

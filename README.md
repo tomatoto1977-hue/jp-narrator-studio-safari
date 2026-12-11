@@ -192,4 +192,5 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Never save placeholder/empty audio over the existing IndexedDB draft. Autosave pauses while any clip needs its original audio reselected.
 - A failed IndexedDB open/read no longer calls `render()` on an empty list, which previously could schedule an empty autosave and overwrite the recoverable draft. The page now leaves the current empty view untouched and stops autosave on restore failure.
 - Once all missing audio has been replaced, autosave resumes using ArrayBuffer schema 2. Each replaced clip must be replayed and manually checked before ZIP export.
+- If a retained script is sufficient to regenerate a missing clip, successful Kokoro or VOICEVOX synthesis clears the pending-audio-reselection state so autosave can resume. The generated audio still requires playback and manual script-match confirmation.
 - Real iPhone Safari acceptance is required to confirm the behavior with the affected device's existing IndexedDB records.

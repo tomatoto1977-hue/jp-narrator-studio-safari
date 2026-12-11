@@ -6,8 +6,8 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("failed or empty restore does not render an empty draft or schedule an overwrite", () => {
   assert.match(html, /restoreDraftFromDevice\(\)\.then\(restored=>\{if\(!restored\)return;render\(\);/);
-  assert.match(html, /catch\(err\)=>\{setDraftStatus\([\s\S]*?setStatus\([\s\S]*?自動保存を停止しました/);
-  assert.doesNotMatch(html, /catch\(err\)=>\{[^}]*render\(\)/);
+  assert.match(html, /catch\(err=>\{[\s\S]*?setStatus\([\s\S]*?自動保存を停止しました/);
+  assert.doesNotMatch(html, /catch\(err=>\{[^}]*render\(\)/);
 });
 
 test("unreadable audio retains clip metadata and script as a replaceable placeholder", () => {
@@ -21,6 +21,11 @@ test("autosave cannot overwrite a draft while any audio replacement is pending",
   assert.match(html, /if\(items\.some\(it=>it\.needsAudio\)\)throw new Error/);
   assert.match(html, /if\(items\.some\(it=>it\.needsAudio\)\)\{setDraftStatus/);
   assert.match(html, /needsAudio:false,previewUrl:null,duration:0,verified:false/);
+});
+
+test("Kokoro and VOICEVOX generation clear the recovered-audio placeholder", () => {
+  assert.match(html, /it\.previewUrl=URL\.createObjectURL\(blob\);it\.needsAudio=false;it\.verified=false;it\.duration=0;\s*it\.ttsProvider="Kokoro"/);
+  assert.match(html, /it\.previewUrl=URL\.createObjectURL\(blob\);it\.needsAudio=false;it\.verified=false;it\.duration=0;it\.ttsProvider="VOICEVOX ENGINE"/);
 });
 
 test("release and export manifest are consistently versioned", () => {
