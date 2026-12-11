@@ -1,4 +1,4 @@
-// JP Narrator Studio subtitle timing helper v1.3.8.
+// JP Narrator Studio subtitle timing helper v1.3.9.
 // Preserve headings and sentence boundaries; split long text at clause punctuation and word boundaries.
 function codePoints(text){return Array.from(text);}
 function splitAtPreferredPunctuation(text,maxChars){
