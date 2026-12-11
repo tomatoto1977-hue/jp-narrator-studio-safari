@@ -1,4 +1,4 @@
-# JP Narrator Studio v1.3.8
+# JP Narrator Studio v1.3.9
 
 iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 
@@ -136,3 +136,15 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - Split an individual long sentence at clause punctuation where possible; retain the Unicode-safe fallback for indivisible long text.
 - Preserve title and paragraph boundaries, omit empty cues, and keep the full source text in order.
 - Cue timing remains estimated by text length within each source clip; it is not speech-recognition alignment.
+
+## v1.3.9 English word-boundary correction
+
+- When a long subtitle clause must be split, prefer a whitespace boundary so English words such as `quickly` remain intact.
+- Punctuation and Unicode-safe fallback splitting remain available for text without suitable spaces.
+- Regression tests cover the case where an English word would otherwise be split across subtitle cues.
+- Cue timing remains estimated from text length within each source clip; it is not ASR or word-level speech alignment.
+
+## Current release note
+
+- The deployed iPhone Safari interface is v1.3.9.
+- This README update records the release and subtitle behavior; it does not claim that every long-duration Kokoro workload or every iPhone memory-pressure scenario has passed device acceptance testing.
