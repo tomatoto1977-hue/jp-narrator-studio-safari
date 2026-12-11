@@ -414,36 +414,21 @@ $("build").onclick=async()=>{
   setStatus("音声を読み込んでいます…",2);
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("このブラウザはWeb Audio APIに対応していません。");
   ctx=new AC();
-  const decoded=[],wavParts=[];let cursor=0;
-  const memoryExport=await import("./audio-export-memory.mjs");
+  const decoded=[],pcmChunks=[];let cursor=0;
   const maxPartBytes=48*1024*1024;
-  const maxPartSamples=Math.floor((maxPartBytes-44)/2);
   const conversionChunkSamples=1024*1024;
-  let activePcmChunks=[],activeSamples=0;
-  const flushWavPart=()=>{
-   if(!activeSamples)return;
-   wavParts.push(memoryExport.buildPcmWavBlob(activePcmChunks,TARGET_RATE,maxPartBytes));
-   activePcmChunks=[];activeSamples=0;
-  };
+  const memoryExport=await import("./audio-export-memory.mjs");
   for(let i=0;i<items.length;i++){
    setStatus(`${i+1}/${items.length}件目をデコード・PCM変換中：${items[i].file.name}`,5+Math.round(i/items.length*35));
    const d=await decodeItem(items[i],ctx);
    for(let offset=0;offset<d.samples.length;offset+=conversionChunkSamples){
     const end=Math.min(d.samples.length,offset+conversionChunkSamples);
-    let pcm=memoryExport.encodeFloat32ToPcm16(d.samples.subarray(offset,end));
-    let pcmOffset=0;
-    while(pcmOffset<pcm.length){
-     const room=maxPartSamples-activeSamples;
-     const take=Math.min(room,pcm.length-pcmOffset);
-     activePcmChunks.push(pcm.subarray(pcmOffset,pcmOffset+take));
-     activeSamples+=take;pcmOffset+=take;
-     if(activeSamples===maxPartSamples)flushWavPart();
-    }
+    pcmChunks.push(memoryExport.encodeFloat32ToPcm16(d.samples.subarray(offset,end)));
    }
    cursor+=d.duration;
    decoded.push({duration:d.duration,sourceRate:d.sourceRate});
   }
-  flushWavPart();
+  const wavParts=memoryExport.splitPcmChunksIntoWavBlobs(pcmChunks,TARGET_RATE,maxPartBytes);
   setStatus("分割PCM WAVをBlobとして組み立てています…",45);
   const subtitleModule=await import("./subtitle-timing.mjs");
   const timedCues=[];let subtitleCursor=0;
