@@ -219,3 +219,8 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 - The audio picker is associated with a semantic label for reliable activation on iOS Safari.
 - File intake handles both `change` and `input` events and checks the selected FileList again when Safari returns focus from the Files picker.
 - A selected file is added only once per selection, and the UI reports the number and total size of files received.
+
+
+### iPhone Safari file picker fallback
+
+After returning from the iOS Files picker, the app rechecks the selected FileList on focus, pageshow, and visibility restoration. If Safari exposes the FileList late, it retries at 250 ms intervals for up to 3 seconds. The normal change/input handlers remain the primary path, with duplicate protection retained.
