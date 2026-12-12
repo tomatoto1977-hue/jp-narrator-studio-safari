@@ -255,7 +255,14 @@ const audioFileInput=$("files");
 audioFileInput.addEventListener("click",()=>{lastImportedFileKey="";});
 audioFileInput.addEventListener("change",importSelectedAudioFiles);
 audioFileInput.addEventListener("input",importSelectedAudioFiles);
-window.addEventListener("focus",()=>setTimeout(()=>{if(audioFileInput.files&&audioFileInput.files.length)importSelectedAudioFiles();},350));
+function retryAudioPickerResult(attempt=0){
+ if(importSelectedAudioFiles())return;
+ if(attempt>=12)return;
+ setTimeout(()=>retryAudioPickerResult(attempt+1),250);
+}
+window.addEventListener("focus",()=>setTimeout(()=>retryAudioPickerResult(),100));
+window.addEventListener("pageshow",()=>retryAudioPickerResult());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)retryAudioPickerResult();});
 $("clear").onclick=()=>{items.forEach(it=>{if(it.previewUrl)URL.revokeObjectURL(it.previewUrl)});items.splice(0);render();$("progress").value=0;$("download").innerHTML="";$("status").textContent="一覧をクリアしました。";draftSaveQueue=draftSaveQueue.then(()=>persistDraft()).then(savedAt=>setDraftStatus("一覧をクリアし、空の状態を端末へ保存しました："+new Date(savedAt).toLocaleTimeString("ja-JP"))).catch(err=>setDraftStatus("一覧クリア後の保存に失敗しました："+err.message));};
 $("title").addEventListener("input",scheduleDraftSave);
 function setStatus(msg,pct){$("status").textContent=msg;if(pct!==undefined)$("progress").value=pct;}
