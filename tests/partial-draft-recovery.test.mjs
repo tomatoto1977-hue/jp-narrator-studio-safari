@@ -87,8 +87,8 @@ test("iPhone Safari file picker stages selected files and supports explicit retr
   assert.match(html, /function stageSelectedAudioFiles\(\)/);
   assert.match(html, /pendingAudioFiles=files/);
   assert.match(html, /files\.map\(f=>f\.name\)\.join\("、"\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("change",stageSelectedAudioFiles\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("input",stageSelectedAudioFiles\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("change",handleAudioFileSelection,true\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("input",handleAudioFileSelection,true\)/);
   assert.match(html, /\$\("import-selected"\)\.addEventListener\("click",importSelectedAudioFiles\)/);
   assert.match(html, /pendingAudioFiles\.length\?pendingAudioFiles/);
   assert.match(html, /input\.value=""/);
