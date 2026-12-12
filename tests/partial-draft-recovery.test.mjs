@@ -72,18 +72,18 @@ test("manual restore shows an explicit failure status when no clips are recovere
 });
 
 test("iPhone Safari file picker stages selected files and imports only on explicit tap", () => {
-  assert.match(html, /<label class="filepick">[\\s\\S]*?<input id="files" type="file"/);
-  assert.match(html, /<button id="import-selected" class="secondary" type="button">選択済み音声を取り込む<\\/button>/);
-  assert.match(html, /function stageSelectedAudioFiles\\(\\)/);
+  assert.match(html, /<label class="filepick">[\s\S]*?<input id="files" type="file"/);
+  assert.match(html, /<button id="import-selected" class="secondary" type="button">選択済み音声を取り込む<\/button>/);
+  assert.match(html, /function stageSelectedAudioFiles\(\)/);
   assert.match(html, /pendingAudioFiles=files/);
-  assert.match(html, /audioFileInput\\.addEventListener\\("change",stageSelectedAudioFiles\\)/);
-  assert.match(html, /audioFileInput\\.addEventListener\\("input",stageSelectedAudioFiles\\)/);
-  assert.match(html, /\\$\\("import-selected"\\)\\.addEventListener\\("click",importSelectedAudioFiles\\)/);
-  assert.match(html, /pendingAudioFiles\\.length\\?pendingAudioFiles/);
-  assert.match(html, /input\\.value=""/);
+  assert.match(html, /audioFileInput\.addEventListener\("change",stageSelectedAudioFiles\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("input",stageSelectedAudioFiles\)/);
+  assert.match(html, /\$\("import-selected"\)\.addEventListener\("click",importSelectedAudioFiles\)/);
+  assert.match(html, /pendingAudioFiles\.length\?pendingAudioFiles/);
+  assert.match(html, /input\.value=""/);
   assert.match(html, /Safariからファイルが渡されていません（選択ファイル0件）/);
   assert.match(html, /取り込み済みです。音声一覧にファイル名と再生ボタンが表示されます。/);
-  assert.match(html, /function retryAudioPickerResult\\(attempt=0\\)/);
-  assert.match(html, /window\\.addEventListener\\("pageshow"/);
-  assert.match(html, /document\\.addEventListener\\("visibilitychange"/);
+  assert.match(html, /function retryAudioPickerResult\(attempt=0\)/);
+  assert.match(html, /window\.addEventListener\("pageshow"/);
+  assert.match(html, /document\.addEventListener\("visibilitychange"/);
 });
