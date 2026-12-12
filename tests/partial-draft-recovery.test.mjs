@@ -71,7 +71,15 @@ test("manual restore shows an explicit failure status when no clips are recovere
   assert.match(html, /else\{setStatus\("復元できませんでした。クリップ0件のため、復元された素材はありません。Safariの保存データは削除せず、そのまま保持してください。"/);
 });
 
-test("iPhone Safari file picker stages selected files and imports only on explicit tap", () => {
+test("iPhone Safari automatically imports a selected file when the picker returns", () => {
+  assert.match(html, /function handleAudioFileSelection\(\)\{\s*if\(!stageSelectedAudioFiles\(\)\)return false;\s*return importSelectedAudioFiles\(\);\s*\}/);
+  assert.match(html, /addEventListener\("change",handleAudioFileSelection,true\)/);
+  assert.match(html, /addEventListener\("input",handleAudioFileSelection,true\)/);
+  assert.match(html, /audioFileInput\.onchange=handleAudioFileSelection/);
+  assert.match(html, /function retryAudioPickerResult\(attempt=0\)\{\s*if\(handleAudioFileSelection\(\)\)return;/);
+});
+
+test("iPhone Safari file picker stages selected files and supports explicit retry", () => {
   assert.match(html, /<input id="files" class="native-file-input" type="file" accept="audio\/\*,\.wav,\.mp3,\.m4a,\.aac,\.caf" multiple/);
   assert.match(html, /\.native-file-input\{display:block;position:static;inset:auto;opacity:1;width:100%/);
   assert.doesNotMatch(html, /input\\[type=file\\]\\{position:absolute;inset:0/);
@@ -79,8 +87,8 @@ test("iPhone Safari file picker stages selected files and imports only on explic
   assert.match(html, /function stageSelectedAudioFiles\(\)/);
   assert.match(html, /pendingAudioFiles=files/);
   assert.match(html, /files\.map\(f=>f\.name\)\.join\("、"\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("change",stageSelectedAudioFiles\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("input",stageSelectedAudioFiles\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("change",handleAudioFileSelection,true\)/);
+  assert.match(html, /audioFileInput\.addEventListener\("input",handleAudioFileSelection,true\)/);
   assert.match(html, /\$\("import-selected"\)\.addEventListener\("click",importSelectedAudioFiles\)/);
   assert.match(html, /pendingAudioFiles\.length\?pendingAudioFiles/);
   assert.match(html, /input\.value=""/);

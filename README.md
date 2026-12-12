@@ -26,7 +26,7 @@ iPhone Safari向けのブラウザ内ナレーション編集ツールです。
 ## iPhoneでの使い方
 
 1. Safariで配布ページを開く。前回の保存データがあれば自動で復元されます。必要に応じて「端末の保存データを復元」を押してください。
-2. 画面に直接表示されるiOS標準のファイル選択欄で音声ファイルを選び、選択件数・ファイル名・合計容量を確認して「選択済み音声を取り込む」を押す。または「台本だけで新規作成」を使う。編集内容はこの端末のIndexedDBへ自動保存されます。画面の保存状態表示を確認してください。
+2. 画面に直接表示されるiOS標準のファイル選択欄で音声ファイルを選びます。Safariから選択結果が届くと自動で取り込み、音声一覧に追加します。自動反映されない場合は「選択済み音声を取り込む」を押してください。選択件数・ファイル名・合計容量と、一覧のファイル名・再生ボタンを確認します。または「台本だけで新規作成」を使います。編集内容はこの端末のIndexedDBへ自動保存されます。画面の保存状態表示を確認してください。
 3. 各クリップの台本を入力する。
 4. Kokoroを使う場合は「Kokoroを初期化・試し読み」を押し、初回モデル・辞書の読み込みと試し読みを待つ。VOICEVOXを使う場合はHTTPS ENGINE URLを入力して「接続・試し読みテスト」を実行する。
 5. 選んだエンジンの音声生成ボタンを押す（KokoroまたはVOICEVOX）。
@@ -234,3 +234,8 @@ The audio picker now has a visible “選択済み音声を取り込む” actio
 ### iPhone Safari staged audio import
 
 The file picker now stages the selected File objects without clearing the input. The user confirms import with the visible button; only then are the clips added and the input reset. If Safari returns an empty FileList, the page reports that exact condition instead of silently appearing unchanged. The automatic focus/pageshow/visibility retry path only stages files and does not consume them.
+
+
+### iPhone Safari audio import
+
+After choosing audio in the native Files picker, the app attempts to add the selected files to the clip list automatically when Safari returns. If the list remains empty, use 「選択済み音声を取り込む」 as a manual retry. Confirm that the filename and playback control appear in the audio list before continuing.

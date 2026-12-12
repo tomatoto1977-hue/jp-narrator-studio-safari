@@ -276,11 +276,16 @@ function importSelectedAudioFiles(){
 }
 const audioFileInput=$("files");
 audioFileInput.addEventListener("click",()=>{pendingAudioFiles=[];lastImportedFileKey="";});
-audioFileInput.addEventListener("change",stageSelectedAudioFiles);
-audioFileInput.addEventListener("input",stageSelectedAudioFiles);
+function handleAudioFileSelection(){
+ if(!stageSelectedAudioFiles())return false;
+ return importSelectedAudioFiles();
+}
+audioFileInput.addEventListener("change",handleAudioFileSelection,true);
+audioFileInput.addEventListener("input",handleAudioFileSelection,true);
+audioFileInput.onchange=handleAudioFileSelection;
 $("import-selected").addEventListener("click",importSelectedAudioFiles);
 function retryAudioPickerResult(attempt=0){
- if(stageSelectedAudioFiles())return;
+ if(handleAudioFileSelection())return;
  if(attempt>=12)return;
  setTimeout(()=>retryAudioPickerResult(attempt+1),250);
 }
