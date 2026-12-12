@@ -72,10 +72,10 @@ test("manual restore shows an explicit failure status when no clips are recovere
 });
 
 test("iPhone Safari file picker stages selected files and imports only on explicit tap", () => {
-  assert.match(html, /<label class="filepick">[\s\S]*?<input id="files" type="file"/);
+  assert.match(html, /<input id="files" class="native-file-input" type="file" accept="audio\/\*,\.wav,\.mp3,\.m4a,\.aac,\.caf" multiple/);\n  assert.match(html, /\.native-file-input\\{display:block;position:static;inset:auto;opacity:1;width:100%/);\n  assert.doesNotMatch(html, /input\\[type=file\\]\\{position:absolute;inset:0/);
   assert.match(html, /<button id="import-selected" class="secondary" type="button">選択済み音声を取り込む<\/button>/);
   assert.match(html, /function stageSelectedAudioFiles\(\)/);
-  assert.match(html, /pendingAudioFiles=files/);
+  assert.match(html, /pendingAudioFiles=files/);\n  assert.match(html, /files\.map\(f=>f\.name\)\.join\("、"\)/);
   assert.match(html, /audioFileInput\.addEventListener\("change",stageSelectedAudioFiles\)/);
   assert.match(html, /audioFileInput\.addEventListener\("input",stageSelectedAudioFiles\)/);
   assert.match(html, /\$\("import-selected"\)\.addEventListener\("click",importSelectedAudioFiles\)/);
