@@ -76,7 +76,12 @@ test("iPhone Safari file picker uses a semantic label and handles change, input,
   assert.match(html, /function importSelectedAudioFiles\(\)/);
   assert.match(html, /audioFileInput\.addEventListener\("change",importSelectedAudioFiles\)/);
   assert.match(html, /audioFileInput\.addEventListener\("input",importSelectedAudioFiles\)/);
-  assert.match(html, /window\.addEventListener\("focus",\(\)=>setTimeout\(\(\)=>\{if\(audioFileInput\.files&&audioFileInput\.files\.length\)importSelectedAudioFiles\(\);\},350\)\)/);
+  assert.match(html, /function retryAudioPickerResult\(attempt=0\)/);
+  assert.match(html, /if\(attempt>=12\)return/);
+  assert.match(html, /setTimeout\(\(\)=>retryAudioPickerResult\(attempt\+1\),250\)/);
+  assert.match(html, /window\.addEventListener\("focus",\(\)=>setTimeout\(\(\)=>retryAudioPickerResult\(\),100\)\)/);
+  assert.match(html, /window\.addEventListener\("pageshow",\(\)=>retryAudioPickerResult\(\)\)/);
+  assert.match(html, /document\.addEventListener\("visibilitychange",\(\)=>\{if\(!document\.hidden\)retryAudioPickerResult\(\);\}\)/);
   assert.match(html, /受け取りました。合計/);
   assert.match(html, /lastImportedFileKey/);
 });
