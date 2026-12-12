@@ -13,7 +13,7 @@ main{max-width:780px;margin:auto;padding:16px 14px 48px}.panel{background:var(--
 h2{font-size:17px;margin:0 0 10px}.hint{font-size:13px;color:var(--muted);margin:5px 0 12px}
 button,.filelabel{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:650;font-size:15px;display:inline-block}
 button.secondary{background:var(--soft);color:var(--ink)}button:disabled{opacity:.45}
-input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.filepick{position:relative;display:inline-block}textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff}
+.native-file-input{display:block;position:static;inset:auto;opacity:1;width:100%;height:auto;margin:8px 0 12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row button{padding:8px 11px;font-size:13px}
 .clip{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
 .cliptop{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.clipname{font-size:13px;font-weight:650;overflow-wrap:anywhere}
@@ -31,7 +31,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <section class="panel">
 <h2>1. 音声素材を読み込む</h2>
 <p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
-<label class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></label> <button id="import-selected" class="secondary" type="button">選択済み音声を取り込む</button><p id="import-help" class="hint" role="status">選択後に自動で追加されない場合は、このボタンを押してください。</p> <button id="add-script" class="secondary">台本だけで新規作成</button>
+<label for="files">音声ファイル（iPhoneの「ファイル」から選択）</label><input id="files" class="native-file-input" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"><button id="import-selected" class="secondary" type="button">選択済み音声を取り込む</button><p id="import-help" class="hint" role="status">選択後に自動で追加されない場合は、このボタンを押してください。</p> <button id="add-script" class="secondary">台本だけで新規作成</button>
 <p class="hint">音声素材の結合はブラウザ内で処理します。VOICEVOX生成時は入力台本が指定したENGINEへ送信されます。</p>
 <div class="row"><button id="restore-draft" class="secondary">端末の保存データを復元</button><span id="autosave-status" class="hint" role="status">この端末への自動保存を準備しています。</span></div>
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
@@ -244,7 +244,7 @@ function stageSelectedAudioFiles(){
  pendingAudioFiles=files;
  const accepted=files.filter(f=>f.size>0),rejected=files.length-accepted.length;
  $("import-help").textContent=accepted.length
-  ? `${accepted.length}件を選択中（合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB）。「選択済み音声を取り込む」を押してください。`
+  ? `${accepted.length}件を選択中：${files.map(f=>f.name).join("、")}（合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB）。「選択済み音声を取り込む」を押してください。`
   : "Safariからファイル名は渡されましたが、データ容量が0です。Filesから別の音声ファイルを選び直してください。";
  $("status").textContent=accepted.length
   ? "音声ファイルを選択状態で保持しました。取り込みボタンで一覧に追加できます。"
