@@ -79,7 +79,7 @@ test("iPhone Safari automatically imports a selected file when the picker return
   assert.match(html, /function retryAudioPickerResult\(attempt=0\)\{\s*if\(handleAudioFileSelection\(\)\)return;/);
 });
 
-test("iPhone Safari file picker stages selected files and imports only on explicit tap", () => {
+test("iPhone Safari file picker stages selected files and supports explicit retry", () => {
   assert.match(html, /<input id="files" class="native-file-input" type="file" accept="audio\/\*,\.wav,\.mp3,\.m4a,\.aac,\.caf" multiple/);
   assert.match(html, /\.native-file-input\{display:block;position:static;inset:auto;opacity:1;width:100%/);
   assert.doesNotMatch(html, /input\\[type=file\\]\\{position:absolute;inset:0/);
