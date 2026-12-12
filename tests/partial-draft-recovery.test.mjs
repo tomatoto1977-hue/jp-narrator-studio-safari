@@ -71,20 +71,19 @@ test("manual restore shows an explicit failure status when no clips are recovere
   assert.match(html, /else\{setStatus\("復元できませんでした。クリップ0件のため、復元された素材はありません。Safariの保存データは削除せず、そのまま保持してください。"/);
 });
 
-test("iPhone Safari file picker uses a semantic label and handles change, input, and return focus", () => {
-  assert.match(html, /<label class="filepick">
+test("iPhone Safari file picker stages selected files and imports only on explicit tap", () => {
+  assert.match(html, /<label class="filepick">[\\s\\S]*?<input id="files" type="file"/);
   assert.match(html, /<button id="import-selected" class="secondary" type="button">選択済み音声を取り込む<\\/button>/);
-  assert.match(html, /id="import-help" class="hint" role="status"/);
-  assert.match(html, /\\$\\("import-selected"\\)\\.addEventListener\\("click"/);[\s\S]*?<input id="files" type="file"/);
-  assert.match(html, /function importSelectedAudioFiles\(\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("change",importSelectedAudioFiles\)/);
-  assert.match(html, /audioFileInput\.addEventListener\("input",importSelectedAudioFiles\)/);
-  assert.match(html, /function retryAudioPickerResult\(attempt=0\)/);
-  assert.match(html, /if\(attempt>=12\)return/);
-  assert.match(html, /setTimeout\(\(\)=>retryAudioPickerResult\(attempt\+1\),250\)/);
-  assert.match(html, /window\.addEventListener\("focus",\(\)=>setTimeout\(\(\)=>retryAudioPickerResult\(\),100\)\)/);
-  assert.match(html, /window\.addEventListener\("pageshow",\(\)=>retryAudioPickerResult\(\)\)/);
-  assert.match(html, /document\.addEventListener\("visibilitychange",\(\)=>\{if\(!document\.hidden\)retryAudioPickerResult\(\);\}\)/);
-  assert.match(html, /受け取りました。合計/);
-  assert.match(html, /lastImportedFileKey/);
+  assert.match(html, /function stageSelectedAudioFiles\\(\\)/);
+  assert.match(html, /pendingAudioFiles=files/);
+  assert.match(html, /audioFileInput\\.addEventListener\\("change",stageSelectedAudioFiles\\)/);
+  assert.match(html, /audioFileInput\\.addEventListener\\("input",stageSelectedAudioFiles\\)/);
+  assert.match(html, /\\$\\("import-selected"\\)\\.addEventListener\\("click",importSelectedAudioFiles\\)/);
+  assert.match(html, /pendingAudioFiles\\.length\\?pendingAudioFiles/);
+  assert.match(html, /input\\.value=""/);
+  assert.match(html, /Safariからファイルが渡されていません（選択ファイル0件）/);
+  assert.match(html, /取り込み済みです。音声一覧にファイル名と再生ボタンが表示されます。/);
+  assert.match(html, /function retryAudioPickerResult\\(attempt=0\\)/);
+  assert.match(html, /window\\.addEventListener\\("pageshow"/);
+  assert.match(html, /document\\.addEventListener\\("visibilitychange"/);
 });
