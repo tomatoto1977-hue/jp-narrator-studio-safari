@@ -31,7 +31,7 @@ footer{font-size:12px;color:var(--muted);padding:4px 4px 20px}
 <section class="panel">
 <h2>1. 音声素材を読み込む</h2>
 <p class="hint">WAV / MP3 / M4A など、iPhoneの「ファイル」から複数選択できます。選んだ順番が結合順になります。</p>
-<label class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></label> <button id="add-script" class="secondary">台本だけで新規作成</button>
+<label class="filepick"><span class="filelabel">＋ 音声ファイルを選択</span><input id="files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.caf" multiple aria-label="音声ファイルを選択"></label> <button id="import-selected" class="secondary" type="button">選択済み音声を取り込む</button><p id="import-help" class="hint" role="status">選択後に自動で追加されない場合は、このボタンを押してください。</p> <button id="add-script" class="secondary">台本だけで新規作成</button>
 <p class="hint">音声素材の結合はブラウザ内で処理します。VOICEVOX生成時は入力台本が指定したENGINEへ送信されます。</p>
 <div class="row"><button id="restore-draft" class="secondary">端末の保存データを復元</button><span id="autosave-status" class="hint" role="status">この端末への自動保存を準備しています。</span></div>
 <div id="clips"><p class="hint">まだ音声素材がありません。</p></div>
@@ -255,6 +255,7 @@ const audioFileInput=$("files");
 audioFileInput.addEventListener("click",()=>{lastImportedFileKey="";});
 audioFileInput.addEventListener("change",importSelectedAudioFiles);
 audioFileInput.addEventListener("input",importSelectedAudioFiles);
+$("import-selected").addEventListener("click",()=>{if(!importSelectedAudioFiles())$("import-help").textContent="選択したファイルを取得できません。もう一度「音声ファイルを選択」から選び直してください。";else $("import-help").textContent="選択した音声ファイルを一覧に追加しました。";});
 function retryAudioPickerResult(attempt=0){
  if(importSelectedAudioFiles())return;
  if(attempt>=12)return;

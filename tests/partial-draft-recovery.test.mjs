@@ -72,7 +72,10 @@ test("manual restore shows an explicit failure status when no clips are recovere
 });
 
 test("iPhone Safari file picker uses a semantic label and handles change, input, and return focus", () => {
-  assert.match(html, /<label class="filepick">[\s\S]*?<input id="files" type="file"/);
+  assert.match(html, /<label class="filepick">
+  assert.match(html, /<button id="import-selected" class="secondary" type="button">選択済み音声を取り込む<\\/button>/);
+  assert.match(html, /id="import-help" class="hint" role="status"/);
+  assert.match(html, /\\$\\("import-selected"\\)\\.addEventListener\\("click"/);[\s\S]*?<input id="files" type="file"/);
   assert.match(html, /function importSelectedAudioFiles\(\)/);
   assert.match(html, /audioFileInput\.addEventListener\("change",importSelectedAudioFiles\)/);
   assert.match(html, /audioFileInput\.addEventListener\("input",importSelectedAudioFiles\)/);

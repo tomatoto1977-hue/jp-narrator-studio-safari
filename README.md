@@ -224,3 +224,8 @@ VOICEVOX音声を使った作品には、実際に使った話者名に応じた
 ### iPhone Safari file picker fallback
 
 After returning from the iOS Files picker, the app rechecks the selected FileList on focus, pageshow, and visibility restoration. If Safari exposes the FileList late, it retries at 250 ms intervals for up to 3 seconds. The normal change/input handlers remain the primary path, with duplicate protection retained.
+
+
+### Manual iPhone Safari audio import fallback
+
+The audio picker now has a visible “選択済み音声を取り込む” action. If iOS Safari returns from Files without dispatching the expected picker events, the user can explicitly retry reading the current FileList. A status message explains when no file is available and asks the user to reselect it. Automatic change/input/focus/pageshow/visibility retries remain in place.
