@@ -229,3 +229,8 @@ After returning from the iOS Files picker, the app rechecks the selected FileLis
 ### Manual iPhone Safari audio import fallback
 
 The audio picker now has a visible “選択済み音声を取り込む” action. If iOS Safari returns from Files without dispatching the expected picker events, the user can explicitly retry reading the current FileList. A status message explains when no file is available and asks the user to reselect it. Automatic change/input/focus/pageshow/visibility retries remain in place.
+
+
+### iPhone Safari staged audio import
+
+The file picker now stages the selected File objects without clearing the input. The user confirms import with the visible button; only then are the clips added and the input reset. If Safari returns an empty FileList, the page reports that exact condition instead of silently appearing unchanged. The automatic focus/pageshow/visibility retry path only stages files and does not consume them.

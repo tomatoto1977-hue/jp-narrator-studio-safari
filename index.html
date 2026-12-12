@@ -237,27 +237,50 @@ function render(){
 function move(i,d){if(i+d<0||i+d>=items.length)return;[items[i],items[i+d]]=[items[i+d],items[i]];render();}
 $("add-script").onclick=()=>{const n=items.length+1;items.push({file:new File([],"script_clip_"+n+".wav",{type:"audio/wav"}),script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null});render();setStatus("台本用の空クリップを追加しました。台本を入力してVOICEVOXで音声を生成してください。");};
 let lastImportedFileKey="";
-function importSelectedAudioFiles(){
+let pendingAudioFiles=[];
+function stageSelectedAudioFiles(){
  const input=$("files"),files=[...(input.files||[])];
  if(!files.length)return false;
+ pendingAudioFiles=files;
+ const accepted=files.filter(f=>f.size>0),rejected=files.length-accepted.length;
+ $("import-help").textContent=accepted.length
+  ? `${accepted.length}件を選択中（合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB）。「選択済み音声を取り込む」を押してください。`
+  : "Safariからファイル名は渡されましたが、データ容量が0です。Filesから別の音声ファイルを選び直してください。";
+ $("status").textContent=accepted.length
+  ? "音声ファイルを選択状態で保持しました。取り込みボタンで一覧に追加できます。"
+  : "選択されたファイルのデータを読み取れません。";
+ return accepted.length>0;
+}
+function importSelectedAudioFiles(){
+ const input=$("files"),files=pendingAudioFiles.length?pendingAudioFiles:[...(input.files||[])];
+ if(!files.length){
+  $("import-help").textContent="Safariからファイルが渡されていません（選択ファイル0件）。「音声ファイルを選択」からFiles内の音声を選び直してください。";
+  $("status").textContent="音声ファイルを受け取れていません。";
+  return false;
+ }
  const key=files.map(f=>f.name+":"+f.size+":"+f.lastModified).join("|");
  if(key===lastImportedFileKey)return true;
- lastImportedFileKey=key;
- const rejected=files.filter(f=>!f.size),accepted=files.filter(f=>f.size>0);
- if(!accepted.length){$("status").textContent="選択した音声ファイルを読み取れませんでした。ファイルが空でないか確認してください。";input.value="";return false;}
+ const accepted=files.filter(f=>f.size>0),rejected=files.length-accepted.length;
+ if(!accepted.length){
+  $("status").textContent="選択した音声ファイルの容量が0です。元ファイルをFilesで開けるか確認してください。";
+  return false;
+ }
  accepted.forEach(file=>items.push({file,script:"",duration:0,previewUrl:null,verified:false,ttsProvider:null,ttsSpeaker:null}));
+ lastImportedFileKey=key;
+ pendingAudioFiles=[];
  input.value="";
  render();
- $("status").textContent=`${accepted.length}件を受け取りました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認できます。${rejected.length?"\\n空ファイル "+rejected.length+"件は除外しました。":""}`;
+ $("status").textContent=`${accepted.length}件を取り込みました。合計 ${(accepted.reduce((n,f)=>n+f.size,0)/1048576).toFixed(2)} MB。各音声を再生して確認してください。${rejected?" 空ファイル "+rejected+"件は除外しました。":""}`;
+ $("import-help").textContent="取り込み済みです。音声一覧にファイル名と再生ボタンが表示されます。";
  return true;
 }
 const audioFileInput=$("files");
-audioFileInput.addEventListener("click",()=>{lastImportedFileKey="";});
-audioFileInput.addEventListener("change",importSelectedAudioFiles);
-audioFileInput.addEventListener("input",importSelectedAudioFiles);
-$("import-selected").addEventListener("click",()=>{if(!importSelectedAudioFiles())$("import-help").textContent="選択したファイルを取得できません。もう一度「音声ファイルを選択」から選び直してください。";else $("import-help").textContent="選択した音声ファイルを一覧に追加しました。";});
+audioFileInput.addEventListener("click",()=>{pendingAudioFiles=[];lastImportedFileKey="";});
+audioFileInput.addEventListener("change",stageSelectedAudioFiles);
+audioFileInput.addEventListener("input",stageSelectedAudioFiles);
+$("import-selected").addEventListener("click",importSelectedAudioFiles);
 function retryAudioPickerResult(attempt=0){
- if(importSelectedAudioFiles())return;
+ if(stageSelectedAudioFiles())return;
  if(attempt>=12)return;
  setTimeout(()=>retryAudioPickerResult(attempt+1),250);
 }
