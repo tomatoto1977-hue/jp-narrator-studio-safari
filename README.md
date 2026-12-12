@@ -234,3 +234,8 @@ The audio picker now has a visible “選択済み音声を取り込む” actio
 ### iPhone Safari staged audio import
 
 The file picker now stages the selected File objects without clearing the input. The user confirms import with the visible button; only then are the clips added and the input reset. If Safari returns an empty FileList, the page reports that exact condition instead of silently appearing unchanged. The automatic focus/pageshow/visibility retry path only stages files and does not consume them.
+
+
+### iPhone Safari audio import
+
+After choosing audio in the native Files picker, the app attempts to add the selected files to the clip list automatically when Safari returns. If the list remains empty, use 「選択済み音声を取り込む」 as a manual retry. Confirm that the filename and playback control appear in the audio list before continuing.
