@@ -127,7 +127,7 @@ async function persistDraft(){
   previousReq.onsuccess=()=>{
    const previous=previousReq.result;
    if(previous&&Array.isArray(previous.items)&&previous.items.length){
-    const metadataBackup={id:DRAFT_KEY+"-metadata-backup",schema:1,metadataOnly:true,savedAt:previous.savedAt||new Date().toISOString(),title:previous.title||"ナレーション作品",items:previous.items.map(item=>({name:item.name||"音声未再選択",type:item.type||"audio/wav",script:item.script||"",duration:item.duration||0,verified:false,ttsProvider:item.ttsProvider||null,ttsSpeaker:item.ttsSpeaker||null,ttsSpeakerName:item.ttsSpeakerName||null,ttsStyleName:item.ttsStyleName||null,ttsLanguage:item.ttsLanguage||null}))});
+    const metadataBackup={id:DRAFT_KEY+"-metadata-backup",schema:1,metadataOnly:true,savedAt:previous.savedAt||new Date().toISOString(),title:previous.title||"ナレーション作品",items:previous.items.map(item=>({name:item.name||"音声未再選択",type:item.type||"audio/wav",script:item.script||"",duration:item.duration||0,verified:false,ttsProvider:item.ttsProvider||null,ttsSpeaker:item.ttsSpeaker||null,ttsSpeakerName:item.ttsSpeakerName||null,ttsStyleName:item.ttsStyleName||null,ttsLanguage:item.ttsLanguage||null}))};
     store.put(metadataBackup);
    }
    const put=store.put(snapshot);
